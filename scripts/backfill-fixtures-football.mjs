@@ -218,11 +218,15 @@ async function fetchEspnEvents(cfg, dbFixtures = []) {
       return d.toISOString().slice(0, 10);
     };
     from = day(-3);
-    to = day(10);
+    const now = Date.now();
+    const upcomingScheduled = dbFixtures.filter(
+      (f) => f.status === 'scheduled' && new Date(f.kickoff_at).getTime() > now
+    ).length;
+    // Reach 36 days forward when a rolling competition is on a winter/international break (e.g. UCL Dec->Jan).
+    to = upcomingScheduled < 4 ? day(36) : day(14);
     // Self-healing window: reach back to the earliest past fixture that is
     // still not final (capped), so one run after an outage catches up on
     // its own instead of forever covering only the last three days.
-    const now = Date.now();
     const staleDays = dbFixtures
       .filter((f) => f.status !== 'final' && new Date(f.kickoff_at).getTime() < now)
       .map((f) => f.kickoff_at.slice(0, 10))

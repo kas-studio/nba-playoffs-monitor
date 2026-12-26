@@ -25,6 +25,7 @@ import ClubShield4a, { dualClubMeshStyle } from './ClubShield4a.jsx';
 import MatchIntelDrawer4a from './MatchIntelDrawer4a.jsx';
 import { IconStar, IconCheck, IconChevronRight, IconSpark, SportIcon } from './icons4a.jsx';
 import { formatMatchDayTime } from '../../lib/timezone.js';
+import { promptPush, setPushTag } from '../../lib/push.js';
 
 function maxDrumForSkin(skinKey, fixture) {
   const stage = String(fixture?.stage || '').toLowerCase();
@@ -90,6 +91,8 @@ export default function RapidPickDeck4a({
   const [justSavedCount, setJustSavedCount] = useState(0);
   const [err, setErr] = useState('');
   const [showGuestPrompt, setShowGuestPrompt] = useState(false);
+  const [showPushPrompt, setShowPushPrompt] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
 
   const distinctLeagues = useMemo(() => {
     const s = new Set();
@@ -321,6 +324,18 @@ export default function RapidPickDeck4a({
     setJustSavedCount(okCount);
     if (!user && shouldShowGuestSavePrompt()) {
       setShowGuestPrompt(true);
+    }
+    const savedJagoan = toSave.some((f) => starByLeague[f.league || competitionKey] === f.id);
+    if (savedJagoan && okCount > 0) {
+      try {
+        const alreadyOn = localStorage.getItem('gibol:push:playoff_lock') === 'on';
+        const dismissed = sessionStorage.getItem('gibol:push:jagoan_dismissed') === '1';
+        if (!alreadyOn && !dismissed) {
+          setShowPushPrompt(true);
+        }
+      } catch {
+        // storage unavailable
+      }
     }
     if (toSave[0]?.id) {
       setExpandedIds((prev) => {
@@ -556,6 +571,62 @@ export default function RapidPickDeck4a({
           );
         })}
       </div>
+
+      {/* Contextual 1-Tap Jagoan x2 Alert Opt-In (Zero Cold-Load SDK Footprint) */}
+      {showPushPrompt && (
+        <div style={S.pushPromptCard}>
+          <div style={{ flex: 1, minWidth: 210 }}>
+            <div style={S.pushEyebrow}>
+              {tx('JAGOAN X2 KICKOFF & SCORE ALERT', 'PENGINGAT JAGOAN X2')}
+            </div>
+            <div style={S.guestTitle}>
+              {tx(
+                'Get a quick alert when your Jagoan x2 match kicks off and settles?',
+                'Aktifkan pengingat saat laga Jagoan x2 pilihanmu mulai dan skor resmi keluar?'
+              )}
+            </div>
+          </div>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={async () => {
+                setPushBusy(true);
+                try {
+                  const perm = await promptPush();
+                  if (perm) {
+                    await setPushTag('playoff_lock', 'on');
+                    localStorage.setItem('gibol:push:playoff_lock', 'on');
+                  } else {
+                    sessionStorage.setItem('gibol:push:jagoan_dismissed', '1');
+                  }
+                } catch {
+                  // ignore unsupported browser environments
+                }
+                setPushBusy(false);
+                setShowPushPrompt(false);
+              }}
+              style={S.saveBtn}
+            >
+              {pushBusy
+                ? tx('Enabling…', 'Mengaktifkan…')
+                : tx('Enable Alert', 'Nyalakan Pengingat')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  sessionStorage.setItem('gibol:push:jagoan_dismissed', '1');
+                } catch {}
+                setShowPushPrompt(false);
+              }}
+              style={S.dismissBtn}
+            >
+              {tx('Later', 'Nanti')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 3-Pick Guest Streak & Clan Conversion Slide-Up (Zero Hard Wall) */}
       {!user && showGuestPrompt && (
@@ -857,6 +928,24 @@ const S = {
     background: 'var(--g4-obsidian-card)',
     border: '1.5px solid var(--g4-scarlet-soft)',
     color: 'var(--g4-obsidian-ink)',
+  },
+  pushPromptCard: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    padding: '12px 15px',
+    borderRadius: 14,
+    background: 'var(--g4-obsidian-card)',
+    border: '1.5px solid rgba(250, 204, 21, 0.55)',
+    color: 'var(--g4-obsidian-ink)',
+  },
+  pushEyebrow: {
+    font: '800 10px/1 var(--g4-font-mono)',
+    letterSpacing: '0.08em',
+    color: '#FACC15',
+    marginBottom: 4,
   },
   guestEyebrow: {
     font: '800 10px/1 var(--g4-font-mono)',

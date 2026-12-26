@@ -16,6 +16,7 @@ import {
   advanceDailyStreakState,
   wibDateString,
   BANTER_CHIP_MAP,
+  evaluateMicroCallOutcome,
 } from '../../../src/pickem/career4a.js';
 import { computeFixtureConsensus, isFixtureLocked } from './fixture-consensus.js';
 import { parseBody, BANNED_VOCAB } from './league-config.js';
@@ -492,4 +493,53 @@ export async function matchBanterHandler(req, res) {
 
   res.setHeader('Allow', 'GET, POST');
   return res.status(405).json({ error: 'Method not allowed' });
+}
+
+/**
+ * Best-effort settlement for `public.fixture_micro_calls` when a fixture transitions to `final`.
+ * Idempotent: awards Career XP + Clan points only on the first transition from `bonus_points IS NULL`.
+ */
+export async function scoreMicroCallsForFixture(admin, fx) {
+  if (!admin || !fx?.id || fx.status !== 'final') {
+    return { settled: 0, hits: 0 };
+  }
+  try {
+    const { data: calls, error } = await admin
+      .from('fixture_micro_calls')
+      .select('id, user_id, prop_key, picked_value, bonus_points')
+      .eq('fixture_id', fx.id)
+      .limit(2000);
+    if (error || !calls || calls.length === 0) {
+      return { settled: 0, hits: 0 };
+    }
+
+    let settled = 0;
+    let hits = 0;
+    const nowIso = new Date().toISOString();
+
+    for (const row of calls) {
+      const res = evaluateMicroCallOutcome(row.prop_key, row.picked_value, fx);
+      if (!res.settled) continue;
+      settled += 1;
+      if (res.hit) hits += 1;
+
+      if (row.bonus_points !== res.points) {
+        const wasUnscored = row.bonus_points == null;
+        const { error: upErr } = await admin
+          .from('fixture_micro_calls')
+          .update({
+            bonus_points: res.points,
+            updated_at: nowIso,
+          })
+          .eq('id', row.id);
+        if (!upErr && wasUnscored && res.points > 0 && row.user_id) {
+          await touchServerDailyStreak(admin, row.user_id, res.points * 5, res.points);
+        }
+      }
+    }
+
+    return { settled, hits };
+  } catch {
+    return { settled: 0, hits: 0 };
+  }
 }

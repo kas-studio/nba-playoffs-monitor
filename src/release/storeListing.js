@@ -50,7 +50,7 @@ const block = (label, text, limit) =>
 
 export function renderListings(listing) {
   const out = [
-    '# Gibol Store Listings (v3.0.0 Floodlight Arena)',
+    '# Gibol Store Listings (v4.0.0 Floodlight Arena)',
     '',
     `Generated from \`store-listing/listing.json\` via \`npm run store-listing\`; edit \`listing.json\` rather than this file directly. ${listing.status} Build: \`${listing.build}\`.`,
     '',
@@ -84,68 +84,68 @@ export function renderListings(listing) {
  * and can be reopened anytime from Profile.
  */
 export const WHATS_NEW_V3 = Object.freeze({
-  version: '3.0.0',
+  version: '4.0.0',
   badge: {
-    id: 'BARU · v3.0 FLOODLIGHT ARENA',
-    en: 'NEW · v3.0 FLOODLIGHT ARENA',
+    id: 'BARU · v4.0 KLUB SUPORTER & STREAK',
+    en: 'NEW · v4.0 CLANS & STREAK SHIELDS',
   },
   title: {
-    id: 'Lampu Stadion Resmi Menyala!',
-    en: 'Stadium Lights Are On!',
+    id: 'Trio Hari Ini, Klub Suporter & Perisai Streak!',
+    en: 'Daily Trio, Supporter Clans & Streak Shields!',
   },
   hook: {
-    id: 'Selamat datang di tampilan baru Floodlight Arena. Isi semua skor pekan ini lebih cepat, uji skenario kejutan di bagan playoff, dan pamerkan Kartu Cerita 9:16 ke grup WhatsApp kamu.',
-    en: 'Welcome to Floodlight Arena. Lock every matchday score faster, test upset paths in Bracket Studio, and share 9:16 Story Cards straight to your WhatsApp grup.',
+    id: 'Kunci Trio Hari Ini dan Gibol 6 lengkap dengan performa 5 laga terakhir, bela 12 Klub Suporter di papan nasional, amankan Perisai Streak 5 hari, dan pamerkan Kartu Cerita 9:16 ke grup WhatsApp.',
+    en: 'Lock Trio Hari Ini and Gibol 6 with inline 5-match form, rally behind 12 Supporter Clans, earn 5-day Streak Shields, and drop 9:16 Story Cards into your WhatsApp grup.',
   },
   missions: Object.freeze([
     {
       key: 'rapid',
       title: {
-        id: 'Mode Cepat & Bintang Jagoan x2',
-        en: 'Rapid-Pick Deck & Jagoan x2 Star',
+        id: 'Trio Hari Ini, Gibol 6 & Bonus +2',
+        en: 'Trio Hari Ini, Gibol 6 & +2 Bonus Calls',
       },
       desc: {
-        id: 'Atur skor semua laga pekan ini dalam satu layar dan simpan sekaligus.',
-        en: 'Step through every matchday scoreline on one deck and save in one tap.',
+        id: 'Kunci 3 laga harian atau 6 laga pekan lengkap dengan info performa, H2H, dan bintang Jagoan x2.',
+        en: 'Lock 3 daily matches or the 6-match slate with inline form, H2H, and your Jagoan x2 star.',
       },
-      cta: { id: 'Coba Mode Cepat', en: 'Open Rapid Deck' },
+      cta: { id: 'Main Hari Ini', en: 'Play Today' },
       to: '/',
     },
     {
       key: 'bracket',
       title: {
-        id: 'Studio Bagan: Coba 2 Kejutan!',
-        en: 'Bracket Studio: Try 2 Upsets!',
+        id: 'Studio Bagan Terpadu: Coba 2 Kejutan!',
+        en: 'Unified Bracket Studio: Try 2 Upsets!',
       },
       desc: {
-        id: 'Tantangan malam ini: isi otomatis M8 Knockout dengan 2 Kejutan lalu bagikan Kartu Cerita 9:16.',
+        id: 'Tantangan malam ini: isi otomatis M8 Knockout dengan 2 Kejutan lalu unduh Kartu Cerita 9:16.',
         en: 'Tonight’s dare: quick-fill M8 Knockout with 2 Upsets and export your 9:16 Story Card.',
       },
       cta: { id: 'Buka Bagan M8', en: 'Try M8 Bracket' },
-      to: '/simulasi/M8-KO-2027',
+      to: '/bagan/M8-KO-2027',
     },
     {
       key: 'standings',
       title: {
-        id: 'Susun Klasemen Super League',
-        en: 'Rank Super League Table',
+        id: '12 Klub Suporter & 6 Kasta Karier',
+        en: '12 Supporter Clans & 6 Career Tiers',
       },
       desc: {
-        id: 'Pindahkan klub ke posisi puncak dalam dua ketukan lengkap dengan perisai jersey baru.',
-        en: 'Jump any club to your predicted rank in two taps with new 2-color kit shields.',
+        id: 'Bela klub kebanggaanmu dalam satu ketukan dan daki kasta dari Tarkam hingga Legenda.',
+        en: 'Back your club in one tap and climb the career ladder from Street Pitch to Gibol Legend.',
       },
-      cta: { id: 'Susun Klasemen', en: 'Rank Standings' },
-      to: '/tools/super-league',
+      cta: { id: 'Pilih Klub', en: 'Join a Clan' },
+      to: '/papan?board=clans',
     },
     {
       key: 'grup',
       title: {
-        id: 'Matrix Laga Grup WhatsApp',
-        en: 'WhatsApp Grup Match Matrix',
+        id: 'Grup WhatsApp, Sorakan & Nobar Live',
+        en: 'WhatsApp Grup, Banter & Live Nobar',
       },
       desc: {
-        id: 'Intip pilihan semua teman satu grup berdampingan begitu kickoff dimulai.',
-        en: 'Compare every grup member’s picks side-by-side right after kickoff.',
+        id: 'Kirim Sorakan Cepat di Markas Grup dan pantau lonjakan peringkat virtual saat gol tercipta.',
+        en: 'Send Quick Banter chips in Grup Hub and watch live virtual rank swings as scores change.',
       },
       cta: { id: 'Buka Markas Grup', en: 'Open Grup Hub' },
       to: '/grup',

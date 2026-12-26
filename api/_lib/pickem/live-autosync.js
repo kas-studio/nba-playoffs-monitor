@@ -19,6 +19,7 @@ import { createHash } from 'node:crypto';
 import { getSupabaseAdmin } from '../supabaseAdmin.js';
 import { isAdminRequest } from '../adminToken.js';
 import { COMPETITIONS } from '../../../src/pickem/competitions.js';
+import { scoreMicroCallsForFixture } from './v4-engagement.js';
 
 const SETTLE_COOLDOWN_MS = 3 * 60 * 1000;
 const SEED_COOLDOWN_MS = 30 * 60 * 1000;
@@ -399,6 +400,14 @@ export async function syncLiveFixturesForLeague(admin, leagueKey, { force = fals
       if (!finErr) {
         finalized++;
         await admin.rpc('pickem_score_fixture', { p_fixture_id: row.id }).catch(() => {});
+        await scoreMicroCallsForFixture(admin, {
+          id: row.id,
+          league: leagueKey,
+          status: 'final',
+          home_score: match.hScore,
+          away_score: match.aScore,
+          outcome,
+        }).catch(() => {});
       }
     }
   }

@@ -24,6 +24,7 @@
 
 import { getSupabaseAdmin } from '../supabaseAdmin.js';
 import { isAdminRequest } from '../adminToken.js';
+import { scoreMicroCallsForFixture } from './v4-engagement.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -120,10 +121,14 @@ export default async function handler(req, res) {
   });
   if (rpcErr) return res.status(500).json({ error: rpcErr.message });
 
+  // 3) Settle deterministic Bonus Micro-Calls (+2 bonus / XP / Clan points).
+  const microScoring = await scoreMicroCallsForFixture(admin, fx);
+
   return res.status(200).json({
     ok: true,
     fixture: fx,
     scoring,
+    micro_scoring: microScoring,
   });
 }
 

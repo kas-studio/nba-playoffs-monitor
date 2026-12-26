@@ -7,8 +7,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { leaderboardNational, listClans, listProfile } from './api.js';
-import { listGuestPredictions } from './guestStore.js';
+import { leaderboardNational, listClans, listProfile, joinClan } from './api.js';
+import { listGuestPredictions, saveGuestClan } from './guestStore.js';
 import { COMPETITIONS, COMPETITION_ORDER, defaultCompetitionKey } from './competitions.js';
 import { CAREER_TIERS, computeCareerTier } from './career4a.js';
 import { LeaderboardRow } from './components/primitives4a.jsx';
@@ -42,13 +42,17 @@ function PapanInner() {
   const career = useCareerSnapshot(user);
   const [profileData, setProfileData] = useState(null);
   const [clans, setClans] = useState([]);
+  const [localClanOverride, setLocalClanOverride] = useState(null);
+  const [clanToast, setClanToast] = useState('');
   const [raporOpen, setRaporOpen] = useState(false);
 
   const competitions = useMemo(() => {
+    const priority = ['LIGA1-2026-27', 'EPL-2026-27', 'NBA-2026-27', 'UCL-LEAGUE-2026-27'];
+    const orderedKeys = [...priority, ...COMPETITION_ORDER.filter((k) => !priority.includes(k))];
     const t = Date.now();
-    return COMPETITION_ORDER.map((k) => COMPETITIONS[k]).filter(
-      (c) => c && new Date(c.openAt).getTime() <= t && c.feed?.status !== 'done'
-    );
+    return orderedKeys
+      .map((k) => COMPETITIONS[k])
+      .filter((c) => c && new Date(c.openAt).getTime() <= t && c.feed?.status !== 'done');
   }, []);
 
   const defaultLg = competitions[0]?.key || defaultCompetitionKey();
@@ -111,11 +115,32 @@ function PapanInner() {
   const tier = useMemo(() => computeCareerTier(effectiveXp), [effectiveXp]);
   const dailyStreak = profileData?.streak?.daily_streak ?? career?.daily_streak ?? 0;
   const shields = profileData?.streak?.streak_shields ?? career?.streak_shields ?? 0;
-  const activeClanSlug = profileData?.clan_slug || career?.clan_slug || null;
+  const activeClanSlug = localClanOverride || profileData?.clan_slug || career?.clan_slug || null;
   const myClan = useMemo(
     () => clans.find((c) => c.slug === activeClanSlug) || null,
     [clans, activeClanSlug]
   );
+
+  async function handleQuickJoinClan(clan) {
+    if (!clan?.slug) return;
+    const prevSlug = activeClanSlug;
+    setLocalClanOverride(clan.slug);
+    saveGuestClan(clan.slug);
+    if (user) {
+      await joinClan({ clan_slug: clan.slug });
+    }
+    setClans((prev) =>
+      prev.map((c) => {
+        if (c.slug === clan.slug && prevSlug !== clan.slug) return { ...c, member_count: (c.member_count || 0) + 1 };
+        if (c.slug === prevSlug && prevSlug !== clan.slug) return { ...c, member_count: Math.max(0, (c.member_count || 1) - 1) };
+        return c;
+      })
+    );
+    setClanToast(
+      tx(`Representing ${clan.name}!`, `Resmi membela ${clan.name}!`)
+    );
+    setTimeout(() => setClanToast(''), 2600);
+  }
 
   const guestPicksCount = useMemo(() => (user ? 0 : listGuestPredictions().length), [user]);
   const playerName =
@@ -163,8 +188,8 @@ function PapanInner() {
               {tx('Settings →', 'Pengaturan →')}
             </button>
           ) : (
-            <button type="button" onClick={() => navigate('/masuk?next=/papan')} style={S.rulesPill}>
-              {tx('Sign In →', 'Masuk →')}
+            <button type="button" onClick={() => navigate('/aturan')} style={S.rulesPill}>
+              {tx('Scoring & Tiers →', 'Aturan Poin →')}
             </button>
           )}
         </div>
@@ -241,12 +266,34 @@ function PapanInner() {
             </div>
             <div style={S.metricTile}>
               <span style={S.metricValue}>
-                {profileData?.accuracy_pct != null ? `${profileData.accuracy_pct}%` : `${CAREER_TIERS.length} Tiers`}
+                {profileData?.accuracy_pct != null ? `${profileData.accuracy_pct}%` : tx('6 Tiers', '6 Kasta')}
               </span>
               <span style={S.metricLabel}>
                 {profileData?.accuracy_pct != null ? tx('Accuracy', 'Akurasi') : tx('Career Ladder', 'Tangga Karier')}
               </span>
             </div>
+          </div>
+
+          {/* Interactive 6-Tier Career Ladder Ribbon */}
+          <div style={S.ladderRibbon}>
+            {CAREER_TIERS.map((tItem, idx) => {
+              const reached = tier.tierIndex >= idx;
+              const current = tier.tierIndex === idx;
+              return (
+                <span
+                  key={tItem.key}
+                  style={{
+                    ...S.ladderStep,
+                    borderColor: current ? tItem.color : 'rgba(255,255,255,0.1)',
+                    background: current ? 'rgba(255,255,255,0.1)' : 'transparent',
+                    color: reached ? tItem.color : 'var(--g4-obsidian-muted)',
+                    fontWeight: current ? 800 : 600,
+                  }}
+                >
+                  {tItem.label[lang] || tItem.label.id} · {tItem.minXp}
+                </span>
+              );
+            })}
           </div>
         </section>
 
@@ -293,6 +340,11 @@ function PapanInner() {
         </div>
 
         {/* 3A. SUPPORTER CLANS LEADERBOARD ("PERANG SUPORTER") */}
+        {clanToast && (
+          <div style={S.clanToastBar}>
+            <span>✓ {clanToast}</span>
+          </div>
+        )}
         {board === 'clans' ? (
           <div style={S.list}>
             {clans.map((clan, idx) => {
@@ -325,10 +377,13 @@ function PapanInner() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => navigate('/grup')}
-                      style={S.joinInlineLink}
+                      onClick={() => (isMine ? navigate('/grup') : handleQuickJoinClan(clan))}
+                      style={{
+                        ...S.joinInlineLink,
+                        color: isMine ? '#10B981' : 'var(--g4-accent)',
+                      }}
                     >
-                      {isMine ? tx('Manage →', 'Buka →') : tx('Join →', 'Bela →')}
+                      {isMine ? tx('Active ✓', 'Aktif ✓') : tx('Represent →', 'Bela Klub →')}
                     </button>
                   </div>
                 </div>
@@ -662,6 +717,29 @@ const S = {
   metricLabel: {
     font: '600 10px/1.2 var(--g4-font-ui)',
     color: 'var(--g4-obsidian-muted)',
+  },
+  ladderRibbon: {
+    display: 'flex',
+    gap: 6,
+    overflowX: 'auto',
+    paddingTop: 2,
+    scrollbarWidth: 'none',
+  },
+  ladderStep: {
+    font: '700 10px/1 var(--g4-font-mono)',
+    padding: '4px 8px',
+    borderRadius: 999,
+    border: '1px solid rgba(255,255,255,0.1)',
+    whiteSpace: 'nowrap',
+    flexShrink: 0,
+  },
+  clanToastBar: {
+    padding: '9px 14px',
+    borderRadius: 11,
+    background: 'rgba(16, 185, 129, 0.14)',
+    border: '1px solid rgba(16, 185, 129, 0.35)',
+    color: '#10B981',
+    font: '700 12.5px/1.3 var(--g4-font-ui)',
   },
   filterBar: {
     display: 'flex',

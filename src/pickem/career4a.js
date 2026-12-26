@@ -287,17 +287,94 @@ export function buildMicroPropsForFixture(fixture, skinKey = 'bola', lang = 'id'
         { value: 'NONE', label: '0-0' },
       ],
     },
-    {
-      key: 'golden_goal_min',
-      title: tx('Golden Goal tiebreaker (1st goal window)?', 'Menit Gol Pertama (Pembeda Gibol 6)?'),
-      badge: tx('Gibol 6', 'Gibol 6'),
-      options: [
-        { value: '1-15', label: "01'-15'" },
-        { value: '16-30', label: "16'-30'" },
-        { value: '31-45', label: "31'-45+'" },
-        { value: '46-70', label: "46'-70'" },
-        { value: '71-90', label: "71'-90+'" },
-      ],
-    },
-  ];
+      {
+        key: 'golden_goal_min',
+        title: tx('Golden Goal tiebreaker (1st goal window)?', 'Menit Gol Pertama (Pembeda Gibol 6)?'),
+        badge: tx('Gibol 6', 'Gibol 6'),
+        options: [
+          { value: '1-15', label: "01'-15'" },
+          { value: '16-30', label: "16'-30'" },
+          { value: '31-45', label: "31'-45+'" },
+          { value: '46-70', label: "46'-70'" },
+          { value: '71-90', label: "71'-90+'" },
+        ],
+      },
+    ];
+}
+
+/**
+ * Pure deterministic evaluator for Bonus Micro-Calls once a fixture reaches `status = 'final'`.
+ * Returns `{ settled: boolean, hit: boolean, points: number }`.
+ */
+export function evaluateMicroCallOutcome(propKey, pickedValue, fx) {
+  if (!fx || fx.status !== 'final') {
+    return { settled: false, hit: false, points: 0 };
+  }
+  const hs = Number(fx.home_score);
+  const as = Number(fx.away_score);
+  if (!Number.isFinite(hs) || !Number.isFinite(as)) {
+    return { settled: false, hit: false, points: 0 };
+  }
+  const pick = String(pickedValue || '').trim();
+  if (!pick) return { settled: false, hit: false, points: 0 };
+
+  if (propKey === 'total_band') {
+    const diff = Math.abs(hs - as);
+    const actual = diff <= 6 ? 'tight' : diff <= 14 ? 'mid' : 'blowout';
+    const hit = pick === actual;
+    return { settled: true, hit, points: hit ? 2 : 0 };
+  }
+
+  if (propKey === 'series_length') {
+    const lo = Math.min(hs, as);
+    const hi = Math.max(hs, as);
+    const actual = lo === 0 && hi > 0 ? 'sweep' : Math.abs(hs - as) === 1 && lo >= 1 ? 'decider' : 'mid';
+    const hit = pick === actual;
+    return { settled: true, hit, points: hit ? 2 : 0 };
+  }
+
+  if (propKey === 'halftime_pulse') {
+    const actual = hs > as ? 'H' : as > hs ? 'A' : 'D';
+    const hit = pick === actual;
+    return { settled: true, hit, points: hit ? 1 : 0 };
+  }
+
+  if (propKey === 'first_to_score') {
+    if (hs === 0 && as === 0) {
+      const hit = pick === 'NONE';
+      return { settled: true, hit, points: hit ? 2 : 0 };
+    }
+    if (hs > 0 && as === 0) {
+      const hit = pick === 'H';
+      return { settled: true, hit, points: hit ? 2 : 0 };
+    }
+    if (as > 0 && hs === 0) {
+      const hit = pick === 'A';
+      return { settled: true, hit, points: hit ? 2 : 0 };
+    }
+    if (fx.first_scorer_side === 'H' || fx.first_scorer_side === 'A') {
+      const hit = pick === fx.first_scorer_side;
+      return { settled: true, hit, points: hit ? 2 : 0 };
+    }
+    if (pick === 'NONE') {
+      return { settled: true, hit: false, points: 0 };
+    }
+    return { settled: false, hit: false, points: 0 };
+  }
+
+  if (propKey === 'golden_goal_min') {
+    if (hs === 0 && as === 0) {
+      return { settled: true, hit: false, points: 0 };
+    }
+    const min = Number(fx.first_goal_minute);
+    if (Number.isFinite(min) && min > 0) {
+      const actual =
+        min <= 15 ? '1-15' : min <= 30 ? '16-30' : min <= 45 ? '31-45' : min <= 70 ? '46-70' : '71-90';
+      const hit = pick === actual;
+      return { settled: true, hit, points: hit ? 2 : 0 };
+    }
+    return { settled: false, hit: false, points: 0 };
+  }
+
+  return { settled: false, hit: false, points: 0 };
 }

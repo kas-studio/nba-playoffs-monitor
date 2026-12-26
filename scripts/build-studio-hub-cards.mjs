@@ -250,17 +250,17 @@ async function renderCard(element, outPath) {
 // 1. Copy byte-locked official 512x512 icon
 copyFileSync(resolve(GIBOL_ROOT, 'public', 'icons', 'icon-512.png'), resolve(GAMES_OUT, 'gibol-icon.png'));
 
-// 2. Render 3 Floodlight v3.0 1600x900 showcase cards
+// 2. Render 3 Floodlight v4.0 1600x900 showcase cards
 const heroBuf = await renderCard(
   StageShell({
-    kicker: 'FLOODLIGHT ARENA v3.0  |  KAS-11',
-    titleTop: 'CALL THE SCORE.',
-    titleAccent: 'RULE YOUR GRUP.',
-    subtitle: '15-second Rapid-Pick Deck, 30-second Playoff Bracket Studio & full-season Club Table Predictors across 7 sports.',
-    statLabel: 'EXACT SCORE + JAGOAN X2 STAR',
-    statTitle: 'PSB 2 - 1 PSJ  |  Topi Pekan Crown',
-    statRight: '+10 PTS',
-    pills: ['PLAY ON GIBOL.CO', 'SUPER LEAGUE & EPL', 'UCL & M8 MLBB', 'NBA & BWF'],
+    kicker: 'GIBOL v4.0  |  CLANS & STREAK  |  KAS-11',
+    titleTop: 'LOCK DAILY TRIO.',
+    titleAccent: 'RALLY YOUR CLAN.',
+    subtitle: 'Trio Hari Ini & Gibol 6 slates with inline 5-match form, 12 Supporter Clans, 5-day Streak Shields & 6 Career Tiers.',
+    statLabel: 'TRIO HARI INI + JAGOAN X2 + BONUS +2',
+    statTitle: 'PSB 2 - 1 PSJ  |  5-Day Streak Shield',
+    statRight: '+12 PTS',
+    pills: ['PLAY ON GIBOL.CO', '12 SUPPORTER CLANS', 'SUPER LEAGUE & EPL', 'UCL & NBA'],
     primaryShot: SHOT_ARENA,
     secondaryShot: SHOT_GRUP,
   }),
@@ -269,14 +269,14 @@ const heroBuf = await renderCard(
 
 const bracketBuf = await renderCard(
   StageShell({
-    kicker: 'PLAYOFF BRACKET STUDIO  |  5 FORMATS',
+    kicker: 'UNIFIED BRACKET STUDIO  |  5 FORMATS',
     titleTop: '30s PLAYOFF',
     titleAccent: 'BRACKET STUDIO.',
-    subtitle: 'Simulate M8 MLBB Double-Elimination, Champions League, NBA Best-of-7, BWF Istora & Asian Cup with zero login.',
+    subtitle: 'Map M8 MLBB Double-Elimination, Champions League, NBA Best-of-7, BWF Istora & Asian Cup in one unified studio.',
     statLabel: '1-TAP PRESETS + 9:16 STORY EXPORT',
     statTitle: 'Unggulan  |  2 Kejutan  |  Acak Chaos',
     statRight: 'ZERO LOGIN',
-    pills: ['GIBOL.CO/SIMULASI', 'DOUBLE-ELIM M8', '2-LEG UCL', 'BEST-OF-7 NBA'],
+    pills: ['GIBOL.CO/BAGAN', 'DOUBLE-ELIM M8', '2-LEG UCL', 'BEST-OF-7 NBA'],
     primaryShot: SHOT_BRACKET,
     secondaryShot: SHOT_ARENA,
   }),
@@ -285,14 +285,14 @@ const bracketBuf = await renderCard(
 
 const standingsBuf = await renderCard(
   StageShell({
-    kicker: 'CLUB LADDERS & POST-KICKOFF MATRIX',
+    kicker: 'LIVE NOBAR DELTA & SEASON LADDERS',
     titleTop: 'RANK TABLES.',
-    titleAccent: 'SEALED TILL KICKOFF.',
-    subtitle: 'Drag-and-drop 2-color kit club tables across 4 leagues and reveal every grup pick side-by-side at kickoff.',
-    statLabel: 'ANTI-COPYCAT GRUP MATCH MATRIX',
+    titleAccent: 'LIVE GRUP BANTER.',
+    subtitle: 'Rank full-season club tables, drop Quick Banter chips, and watch live virtual rank swings as goals go in.',
+    statLabel: 'POST-KICKOFF MATRIX & WEEKLY RECAP',
     statTitle: 'Super League  |  Premier League  |  SPL  |  AFL',
     statRight: '100% FREE',
-    pills: ['GIBOL.CO/TOOLS', '2-COLOR CLUB SHIELDS', 'NOBAR POOLS (/P)', 'WEB + iOS + ANDROID'],
+    pills: ['GIBOL.CO/ARENA', '12 SUPPORTER CLANS', 'LIVE NOBAR (/SKOR)', 'WEB + iOS + ANDROID'],
     primaryShot: SHOT_STANDINGS,
     secondaryShot: SHOT_GRUP,
   }),
@@ -325,4 +325,4 @@ await sharp(Buffer.concat(gifFrames.map((f) => f.data)), {
   .gif({ effort: 6, dither: 0.7, pageHeight: 540, delay: durations, loop: 0 })
   .toFile(resolve(GIFS_OUT, 'gibol-play.gif'));
 
-console.log('[studio-hub] ✓ Synced gibol-icon.png, 3 Floodlight v3.0 1600x900 cards & gibol-play.{webp,gif} into kas-studio-web.');
+console.log('[studio-hub] ✓ Synced gibol-icon.png, 3 Floodlight v4.0 1600x900 cards & gibol-play.{webp,gif} into kas-studio-web.');

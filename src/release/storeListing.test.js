@@ -42,7 +42,7 @@ const MARKETING_FLUFF_RE =
 const DEV_JARGON_RE =
   /capacitor|typescript|webview|satori|resvg|sha-256|versioncode|targetsdk|api 36|refactor|supabase|postgres|vite|react|60fps|>=48px|khz|non-punitive|kids ux|bug fixes and performance improvements/i;
 
-describe('Gibol v3.0.0 store-listing/1 ASO & KAS Studio compliance', () => {
+describe('Gibol v4.0.0 store-listing/1 ASO & KAS Studio compliance', () => {
   it('keeps every ID and EN field strictly inside Apple and Google character limits', () => {
     const fields = listingFields(listing);
     expect(fields.length).toBe(20);
@@ -103,7 +103,7 @@ describe('Gibol v3.0.0 store-listing/1 ASO & KAS Studio compliance', () => {
       expect(appleNotes).toMatch(/WhatsApp/);
       expect(googleNotes).toMatch(/WhatsApp/);
     }
-    expect(WHATS_NEW_V3.version).toBe('3.0.0');
+    expect(WHATS_NEW_V3.version).toBe('4.0.0');
     expect(WHATS_NEW_V3.missions.length).toBe(4);
   });
 

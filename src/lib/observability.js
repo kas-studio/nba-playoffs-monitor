@@ -30,6 +30,101 @@ import { getConsent, subscribe as subscribeConsent } from './consent.js';
 let sentryReady = false;
 let posthogReady = false;
 let consentSubscribed = false;
+let kasTelemetryInstalled = false;
+const kasReportedErrors = new Set();
+
+const KAS_CLIENT_ERROR_URL = 'https://admin.kasstudio.id/api/public/client-error';
+const GIBOL_APP_VERSION = '4.0.0';
+const GIBOL_BUILD_NUMBER = '5';
+const BENIGN_ERROR_RE =
+  /ResizeObserver loop|ESPN .* HTTP|Jolpica .* HTTP|AbortError|NetworkError|Failed to fetch|Load failed|ChunkLoadError/i;
+
+function scrubZeroPiiText(raw, maxLen = 240) {
+  if (!raw) return '';
+  return String(raw)
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+    .replace(/\?[^\s)'"`]+/g, '?[redacted]')
+    .replace(/\b(?:bearer|token|key|secret|auth)[=:\s]+[A-Za-z0-9._-]{12,}/gi, '[redacted-secret]')
+    .replace(/\b\d{9,}\b/g, '[redacted-id]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function detectKasPlatform() {
+  try {
+    const p = typeof window !== 'undefined' ? window.Capacitor?.getPlatform?.() : null;
+    if (p === 'android' || p === 'ios') return p;
+  } catch { /* ignore */ }
+  return 'web';
+}
+
+export function reportKasClientError(errorKind, errLike, extraStack = '') {
+  try {
+    if (!import.meta.env.PROD || typeof window === 'undefined') return;
+    const host = window.location?.hostname || '';
+    const plat = detectKasPlatform();
+    if (plat === 'web' && (host === 'localhost' || host === '127.0.0.1')) return;
+    if (kasReportedErrors.size >= 6) return;
+
+    const name = scrubZeroPiiText(errLike?.name || 'Error', 60) || 'Error';
+    const msg = scrubZeroPiiText(
+      errLike?.message || (typeof errLike === 'string' ? errLike : ''),
+      260
+    );
+    if (!msg || BENIGN_ERROR_RE.test(msg) || BENIGN_ERROR_RE.test(name)) return;
+
+    const dedupeKey = `${errorKind}:${name}:${msg.slice(0, 100)}`;
+    if (kasReportedErrors.has(dedupeKey)) return;
+    kasReportedErrors.add(dedupeKey);
+
+    const routePath = scrubZeroPiiText(window.location?.pathname || '/', 64);
+    const rawStack = [routePath ? `route=${routePath}` : '', errLike?.stack || '', extraStack || '']
+      .filter(Boolean)
+      .join(' | ');
+    const payload = {
+      gameSlug: 'gibol',
+      platform: plat,
+      appVersion: GIBOL_APP_VERSION,
+      buildNumber: GIBOL_BUILD_NUMBER,
+      errorKind,
+      errorName: name,
+      errorMessage: msg,
+      stackSummary: scrubZeroPiiText(rawStack, 460) || undefined,
+      viewport: `${window.innerWidth || 0}x${window.innerHeight || 0}`.slice(0, 32),
+    };
+
+    fetch(KAS_CLIENT_ERROR_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true,
+      mode: 'cors',
+    }).catch(() => {});
+  } catch { /* never disrupt app runtime */ }
+}
+
+function installKasClientErrorTelemetry() {
+  if (kasTelemetryInstalled || typeof window === 'undefined') return;
+  kasTelemetryInstalled = true;
+
+  window.addEventListener('error', (ev) => {
+    const target = ev?.error || (ev?.message ? { name: 'WindowError', message: ev.message } : null);
+    if (target) reportKasClientError('uncaught_error', target);
+  });
+
+  window.addEventListener('unhandledrejection', (ev) => {
+    const reason = ev?.reason;
+    const target =
+      reason instanceof Error
+        ? reason
+        : reason
+        ? { name: 'UnhandledRejection', message: String(reason?.message || reason) }
+        : null;
+    if (target) reportKasClientError('unhandled_rejection', target);
+  });
+}
 
 // F-002 — remove any PostHog-written localStorage keys (e.g.
 // `ph_<key>_posthog`) left over from a prior consented session. Called when
@@ -92,6 +187,9 @@ function scrubEvent(event) {
  * rendered).
  */
 export async function initObservability() {
+  // First-party zero-PII crash telemetry into KAS Admin (no cookies, no user IDs, no 3rd-party SDK).
+  installKasClientErrorTelemetry();
+
   // Wire the consent subscription exactly once — even if the SDKs aren't
   // yet inited, we need to know when the user later grants consent so we
   // can fire init at that moment without a page reload.
@@ -259,6 +357,7 @@ export class SentryErrorBoundary extends React.Component {
     return { error };
   }
   componentDidCatch(error, info) {
+    reportKasClientError('frame_error', error, info?.componentStack || '');
     if (Sentry) {
       try { Sentry.captureException(error, { extra: { componentStack: info?.componentStack } }); } catch { /* ignore */ }
     }

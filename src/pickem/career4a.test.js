@@ -5,6 +5,7 @@ import {
   advanceDailyStreakState,
   BANTER_CHIPS,
   buildMicroPropsForFixture,
+  evaluateMicroCallOutcome,
 } from './career4a.js';
 
 describe('Gibol v4 retention, streak shields, career tiers & micro-calls', () => {
@@ -59,5 +60,30 @@ describe('Gibol v4 retention, streak shields, career tiers & micro-calls', () =>
 
     const liveProps = buildMicroPropsForFixture({ home_team: 'ARS', away_team: 'LIV', status: 'live' }, 'bola', 'en');
     expect(liveProps[0].key).toBe('halftime_pulse');
+  });
+
+  it('settles deterministic Bonus Micro-Calls accurately when fixtures finalize', () => {
+    expect(
+      evaluateMicroCallOutcome('total_band', 'tight', { status: 'final', home_score: 112, away_score: 108 })
+    ).toEqual({ settled: true, hit: true, points: 2 });
+    expect(
+      evaluateMicroCallOutcome('total_band', 'blowout', { status: 'final', home_score: 112, away_score: 108 })
+    ).toEqual({ settled: true, hit: false, points: 0 });
+    expect(
+      evaluateMicroCallOutcome('series_length', 'decider', { status: 'final', home_score: 3, away_score: 2 })
+    ).toEqual({ settled: true, hit: true, points: 2 });
+    expect(
+      evaluateMicroCallOutcome('first_to_score', 'H', { status: 'final', home_score: 2, away_score: 0 })
+    ).toEqual({ settled: true, hit: true, points: 2 });
+    expect(
+      evaluateMicroCallOutcome('first_to_score', 'NONE', { status: 'final', home_score: 0, away_score: 0 })
+    ).toEqual({ settled: true, hit: true, points: 2 });
+    // Both sides scored without play-by-play feed: NONE is settled miss, H/A stays unsettled
+    expect(
+      evaluateMicroCallOutcome('first_to_score', 'NONE', { status: 'final', home_score: 2, away_score: 1 })
+    ).toEqual({ settled: true, hit: false, points: 0 });
+    expect(
+      evaluateMicroCallOutcome('first_to_score', 'H', { status: 'final', home_score: 2, away_score: 1 })
+    ).toEqual({ settled: false, hit: false, points: 0 });
   });
 });
