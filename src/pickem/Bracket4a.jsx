@@ -24,12 +24,15 @@ import {
   applyTopologyPick,
   applyTopologyDetail,
   promoteGroupTeam,
+  randomizeTopologyState,
   summarizeTopologyState,
   encodeTopologyToSlots,
   decodeSlotsToTopology,
+  encodeSimQuery,
+  decodeSimQuery,
 } from './playoffTopology.js';
 import { getPlayoffBracket, upsertBracket, listMyGrups } from './api.js';
-import { saveGuestBracket, getGuestBracket, saveGuestInvite } from './guestStore.js';
+import { saveGuestBracket, getGuestBracket, saveGuestInvite, touchGuestCareer } from './guestStore.js';
 import { shareCard } from './share.js';
 import TopologyTree4a from './components/TopologyTree4a.jsx';
 import Countdown4a from './components/Countdown4a.jsx';
@@ -38,7 +41,7 @@ import KasFooter4a from './components/KasFooter4a.jsx';
 import ClubShield4a from './components/ClubShield4a.jsx';
 import StoryTicketModal4a from './components/StoryTicketModal4a.jsx';
 import { IconStoryCard } from './components/ArenaBadges4a.jsx';
-import { IconChevronLeft, IconLock, IconShare, IconCheck } from './components/icons4a.jsx';
+import { IconChevronLeft, IconLock, IconShare, IconCheck, IconSpark } from './components/icons4a.jsx';
 import { AuthProvider, useAuth } from '../lib/AuthContext.jsx';
 import { useApp } from '../lib/AppContext.jsx';
 import SEO from '../components/SEO.jsx';
@@ -111,6 +114,7 @@ function Bracket4aInner() {
     setErrMsg(null);
 
     (async () => {
+      const sharedQuery = searchParams.get('s');
       const guest = getGuestBracket(compKey, phaseKey) || (phaseKey === 'full' ? getGuestBracket(compKey, 'full') : null);
       if (user) {
         const res = await getPlayoffBracket({
@@ -132,7 +136,11 @@ function Bracket4aInner() {
       }
       if (cancelled) return;
       setBracketMeta(null);
-      setState(guest?.state || createEmptyTopologyState(topology));
+      if (sharedQuery && phaseKey === 'full') {
+        setState(decodeSimQuery(topology, sharedQuery));
+      } else {
+        setState(guest?.state || createEmptyTopologyState(topology));
+      }
       setLoading(false);
     })();
 
@@ -157,6 +165,30 @@ function Bracket4aInner() {
       state: nextState,
       slots: encodeTopologyToSlots(topology, nextState),
     });
+    if (!user) touchGuestCareer(5);
+  };
+
+  const handleChaos = () => {
+    if (!topology || isLocked) return;
+    updateLocal(randomizeTopologyState(topology));
+  };
+
+  const handleReset = () => {
+    if (!topology || isLocked) return;
+    updateLocal(createEmptyTopologyState(topology));
+  };
+
+  const handleChallengeGrup = () => {
+    if (topology) {
+      saveGuestBracket({
+        competition: compKey,
+        season: competition?.season || '2027',
+        entryPhase: phaseKey,
+        state,
+        slots: encodeTopologyToSlots(topology, state),
+      });
+    }
+    navigate(`/grup/baru?competition=${encodeURIComponent(compKey)}&from=bagan`);
   };
 
   const handleSave = async (lockNow = false) => {
@@ -211,17 +243,21 @@ function Bracket4aInner() {
   const handleShare = async () => {
     const activeCode = grupInvite || grups[0]?.invite_code || '';
     const compLabel = lang === 'id' ? competition?.labelI18n?.id : competition?.labelI18n?.en;
+    const encoded = encodeSimQuery(topology, state);
+    const scenarioUrl = encoded
+      ? `https://www.gibol.co/bagan/${encodeURIComponent(compKey)}?s=${encodeURIComponent(encoded)}`
+      : `https://www.gibol.co/bagan/${encodeURIComponent(compKey)}`;
     await shareCard({
       type: 'bracket',
       params: {
-        context: isLocked ? 'BAGAN TERKUNCI' : 'BAGAN PLAYOFF',
+        context: isLocked ? 'BAGAN TERKUNCI' : 'STUDIO BAGAN',
         champ: summary.champion?.name || compLabel || 'Playoff',
         runnerUp: summary.runnerUp?.name || '',
         comp: compLabel || compKey,
         code: activeCode,
         slug: compKey,
         sub: phaseKey !== 'full'
-          ? tx('Babak Baru (0.75×) entry', 'Tiket Babak Baru (0,75×)')
+          ? tx('Babak Baru (0.75x) entry', 'Tiket Babak Baru (0,75x)')
           : tx('Locked for grup bragging rights', 'Siap adu gengsi satu grup'),
       },
       title: `${compLabel || compKey} — Gibol`,
@@ -231,7 +267,7 @@ function Bracket4aInner() {
       ),
       url: activeCode
         ? `https://www.gibol.co/g/${activeCode}`
-        : `https://www.gibol.co/bagan/${encodeURIComponent(compKey)}`,
+        : scenarioUrl,
     });
   };
 
@@ -252,21 +288,23 @@ function Bracket4aInner() {
         <div style={S.headerLeft}>
           <button
             type="button"
-            onClick={() => navigate(grupInvite ? `/grup/${grupInvite}` : '/')}
+            onClick={() => navigate(grupInvite ? `/grup/${grupInvite}` : '/arena')}
             aria-label={tx('Back', 'Kembali')}
             style={S.backBtn}
           >
             <IconChevronLeft size={20} />
           </button>
-          <span style={S.headerTitle}>{tx('Playoff Bracket', 'Bagan Playoff')}</span>
+          <span style={S.headerTitle}>{tx('Bracket Studio', 'Studio Bagan')}</span>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate(`/simulasi/${encodeURIComponent(compKey)}`)}
-          style={S.simSwitchBtn}
-        >
-          {tx('Sandbox →', 'Simulasi →')}
-        </button>
+        {!isLocked && (
+          <button
+            type="button"
+            onClick={handleChaos}
+            style={S.simSwitchBtn}
+          >
+            <IconSpark size={12} /> {tx('Upset Draft', 'Acak Kejutan')}
+          </button>
+        )}
       </header>
 
       <div className="g4-body" style={S.body}>
@@ -336,15 +374,29 @@ function Bracket4aInner() {
               </div>
             )}
 
-            <div style={S.progressRow}>
+            <div style={{ ...S.progressRow, flexWrap: 'wrap', gap: 8 }}>
               <span style={S.progressText}>
                 {tx(
-                  `${summary.pickedCount} of ${summary.totalNodes} matchups picked`,
-                  `${summary.pickedCount} dari ${summary.totalNodes} laga dipilih`
+                  `${summary.pickedCount} of ${summary.totalNodes} matchups picked · Zero-login draft auto-saved`,
+                  `${summary.pickedCount} dari ${summary.totalNodes} laga dipilih · Draf otomatis tersimpan`
                 )}
               </span>
-              <span style={S.maxPtsText}>
-                {tx(`Max ${summary.maxPoints} pts`, `Maks ${summary.maxPoints} poin`)}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {!isLocked && (
+                  <>
+                    <button type="button" onClick={handleChaos} style={S.simSwitchBtn}>
+                      <IconSpark size={12} /> {tx('Auto-Fill Upsets', 'Acak Kejutan')}
+                    </button>
+                    {summary.pickedCount > 0 && (
+                      <button type="button" onClick={handleReset} style={S.simSwitchBtn}>
+                        {tx('Reset', 'Ulang')}
+                      </button>
+                    )}
+                  </>
+                )}
+                <span style={S.maxPtsText}>
+                  {tx(`Max ${summary.maxPoints} pts`, `Maks ${summary.maxPoints} poin`)}
+                </span>
               </span>
             </div>
           </div>
@@ -399,14 +451,25 @@ function Bracket4aInner() {
               </span>
             </div>
           ) : !user ? (
-            <button
-              type="button"
-              onClick={() => handleSave(false)}
-              disabled={summary.pickedCount === 0}
-              style={{ ...S.primaryCta, opacity: summary.pickedCount === 0 ? 0.5 : 1 }}
-            >
-              {tx('Sign in & Save Bracket →', 'Masuk & Simpan Bagan →')}
-            </button>
+            <div style={S.btnStack}>
+              <button
+                type="button"
+                onClick={() => handleSave(false)}
+                disabled={summary.pickedCount === 0}
+                style={{ ...S.primaryCta, opacity: summary.pickedCount === 0 ? 0.5 : 1 }}
+              >
+                {tx('Lock Official Bracket (1-Tap Sign In) →', 'Kunci Bagan Resmi (Masuk 1-Ketuk) →')}
+              </button>
+              {summary.pickedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleChallengeGrup}
+                  style={S.secondaryCta}
+                >
+                  {tx('Challenge a WhatsApp Grup With This Bracket →', 'Tantang Grup WhatsApp Pakai Bagan Ini →')}
+                </button>
+              )}
+            </div>
           ) : (
             <div style={S.btnStack}>
               <button
@@ -491,7 +554,7 @@ function Bracket4aInner() {
         <KasFooter4a lang={lang} />
       </div>
 
-      <TabBar4a active="main" grupCode={grupInvite || grups[0]?.invite_code} lang={lang} />
+      <TabBar4a active="arena" grupCode={grupInvite || grups[0]?.invite_code} lang={lang} />
     </div>
   );
 }

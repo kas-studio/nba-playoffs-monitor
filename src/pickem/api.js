@@ -190,8 +190,11 @@ export async function upsertPrediction(payload) {
     const data = await readJson(res);
     if (!res.ok) return { ok: false, error: normalizeError(res, data) };
     trackOnce(`pred:${payload?.fixture_id}`, 'pickem_prediction_saved', { league: payload?.league });
-    invalidateReads('list-predictions', 'league-detail', 'list-leaderboard', 'grup-matrix');
-    return { ok: true, prediction: data?.prediction };
+    invalidateReads('list-predictions', 'league-detail', 'list-leaderboard', 'grup-matrix', 'fixture-intel', 'list-profile', 'list-clans');
+    if (typeof window !== 'undefined' && data?.career) {
+      window.dispatchEvent(new CustomEvent('gibol:career-updated', { detail: data.career }));
+    }
+    return { ok: true, prediction: data?.prediction, career: data?.career || null };
   } catch (err) {
     return { ok: false, error: String(err?.message || err) };
   }
@@ -981,6 +984,131 @@ export async function opsSyncLiveScores({ adminToken, competition } = {}) {
     if (!res.ok || !data?.ok) {
       return { ok: false, error: normalizeError(res, data, 'live sync failed') };
     }
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+// ── Gibol v4.0 — Supporter Clans, Fixture Intel, Micro-Calls & Match Banter ─
+
+export async function listClans() {
+  try {
+    const token = await readBearer();
+    const { res, data } = await cachedGet(
+      buildUrl('list-clans'),
+      token ? { headers: { Authorization: `Bearer ${token}` } } : {},
+    );
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data), clans: [] };
+    }
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err), clans: [] };
+  }
+}
+
+export async function joinClan({ clan_slug } = {}) {
+  const token = await readBearer();
+  if (!token) return { ok: false, error: 'not_authenticated' };
+  try {
+    const res = await fetch(buildUrl('join-clan'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ clan_slug }),
+    });
+    const data = await readJson(res);
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data, 'could not join clan') };
+    }
+    invalidateReads('list-clans', 'list-profile');
+    if (typeof window !== 'undefined' && data?.profile) {
+      window.dispatchEvent(new CustomEvent('gibol:career-updated', { detail: data.profile }));
+    }
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export async function getFixtureIntel({ fixture_id, viewer_picked = false } = {}) {
+  if (!fixture_id) return { ok: false, error: 'fixture_id required' };
+  try {
+    const token = await readBearer();
+    const { res, data } = await cachedGet(
+      buildUrl('fixture-intel', { fixture_id, viewer_picked: viewer_picked ? '1' : '' }),
+      token ? { headers: { Authorization: `Bearer ${token}` }, ttl: 10000 } : { ttl: 10000 },
+    );
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data) };
+    }
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export async function upsertMicroCall({ fixture_id, prop_key, picked_value } = {}) {
+  const token = await readBearer();
+  if (!token) return { ok: false, error: 'not_authenticated' };
+  try {
+    const res = await fetch(buildUrl('upsert-micro-call'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ fixture_id, prop_key, picked_value }),
+    });
+    const data = await readJson(res);
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data) };
+    }
+    invalidateReads('fixture-intel', 'list-profile', 'list-clans');
+    if (typeof window !== 'undefined' && data?.streak) {
+      window.dispatchEvent(new CustomEvent('gibol:career-updated', { detail: data.streak }));
+    }
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export async function listMatchBanter({ scope_type = 'fixture', scope_id } = {}) {
+  if (!scope_id) return { ok: false, items: [], chip_counts: {} };
+  try {
+    const { res, data } = await cachedGet(
+      buildUrl('match-banter', { scope_type, scope_id }),
+      { ttl: 8000 },
+    );
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data), items: [], chip_counts: {} };
+    }
+    return { ok: true, ...data };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err), items: [], chip_counts: {} };
+  }
+}
+
+export async function postMatchBanter({ scope_type = 'fixture', scope_id, chip_code, note, author_name, clan_slug } = {}) {
+  try {
+    const token = await readBearer();
+    const res = await fetch(buildUrl('match-banter'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ scope_type, scope_id, chip_code, note, author_name, clan_slug }),
+    });
+    const data = await readJson(res);
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: normalizeError(res, data) };
+    }
+    invalidateReads('match-banter', 'fixture-intel');
     return { ok: true, ...data };
   } catch (err) {
     return { ok: false, error: String(err?.message || err) };

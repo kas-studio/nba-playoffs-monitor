@@ -113,7 +113,7 @@ export const LOCALES = {
     poll: 'Poll',
     last: 'last',
     dataSources: 'ESPN Scoreboard · 30s poll',
-    builtBy: 'ESPN · Built by Claude',
+    builtBy: 'ESPN · KAS Studio',
 
     // Theme toggle
     switchToLight: 'Switch to light mode',
@@ -309,7 +309,7 @@ export const LOCALES = {
     poll: 'Poll',
     last: 'terakhir',
     dataSources: 'ESPN Scoreboard · poll 30d',
-    builtBy: 'ESPN · Dibuat oleh Claude',
+    builtBy: 'ESPN · KAS Studio',
 
     // Theme toggle
     switchToLight: 'Mode terang',

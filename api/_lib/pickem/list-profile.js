@@ -52,7 +52,7 @@ export default async function handler(req, res) {
   //    when no profile row exists yet.
   const { data: profile } = await admin
     .from('profiles')
-    .select('id, nickname, avatar_url, created_at')
+    .select('id, nickname, avatar_url, created_at, favorite_team, clan_slug, daily_streak, best_daily_streak, streak_shields, last_active_day, career_xp')
     .eq('id', user.id)
     .maybeSingle();
   const profileUsername = profile?.nickname || null;
@@ -151,7 +151,14 @@ export default async function handler(req, res) {
         current_streak: streakRow?.current_streak ?? 0,
         longest_streak: streakRow?.longest_streak ?? 0,
         last_matchday: streakRow?.last_matchday ?? null,
+        daily_streak: profile?.daily_streak ?? 0,
+        best_daily_streak: profile?.best_daily_streak ?? 0,
+        streak_shields: profile?.streak_shields ?? 0,
+        last_active_day: profile?.last_active_day ?? null,
       },
+      career_xp: profile?.career_xp ?? (totalScored * 10),
+      clan_slug: profile?.clan_slug || null,
+      favorite_team: profile?.favorite_team || null,
       badges: {
         earned: earnedBadges,
         catalog: catalog || [],

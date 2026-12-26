@@ -1,14 +1,13 @@
 /**
- * TabBar4a — Unified Dual-Surface Navigation (v2.0.0).
+ * TabBar4a — Unified 5-Destination Gibol v4 Navigation (1:1 Mobile & Desktop Parity).
  *
- *   - Desktop Web (>=900px): `.g4-web-masthead` sticky full-bleed frosted
- *     header with Gibol × KAS Studio mark, horizontal web navigation,
- *     timezone/language/theme controls, and account action.
- *   - Mobile App (<900px): `.g4-mobile-bar` frosted 4-tab thumb navigation
- *     (Arena · Prediksi · Grup · Skor).
+ *   1. Hari Ini / Today   (`/`)       — Trio Hari Ini, Gibol 6 & Matchday Picks
+ *   2. Live               (`/skor`)   — 25s Live Scoreboard & Nobar Virtual Grup Table
+ *   3. Turnamen / Studio  (`/arena`)  — Unified Playoff Bracket Studio & Club Table Predictors
+ *   4. Grup               (`/grup`)   — Private WhatsApp Grups & Public Supporter Clans
+ *   5. Peringkat / Rank   (`/papan`)  — Leaderboards, Streaks, Career Tiers & Rapor Pekan
  *
- * Also exports `<WebMasthead4a />` for standalone public landing routes
- * (`/g/:code` & `/p/:slug`) so every page shares identical desktop web chrome.
+ * Also exports `<WebMasthead4a />` and `<CareerStatusChip4a />` for live header streak & XP display.
  */
 
 import { useEffect, useState } from 'react';
@@ -18,13 +17,194 @@ import {
   IconMain,
   IconGrup,
   IconSkor,
-  IconTable,
+  IconBracket,
+  IconTrophy,
+  IconShield,
   IconMoon,
   IconSun,
 } from './icons4a.jsx';
+import { listClans } from '../api.js';
+import { getGuestCareer } from '../guestStore.js';
+import { computeCareerTier } from '../career4a.js';
 import { useApp } from '../../lib/AppContext.jsx';
 import { useOptionalAuth } from '../../lib/AuthContext.jsx';
 import { resolveTheme, toggleTheme } from '../../lib/theme4a.js';
+
+function FlameGlyph({ size = 13 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      style={{ flexShrink: 0 }}
+    >
+      <path d="M12.9 2.2c.4 3.1-1.2 5.2-2.8 6.9-1.8 1.9-3.1 3.7-3.1 6.1 0 3.5 2.7 6.3 6.2 6.3s6.3-2.8 6.3-6.5c0-3.5-2.1-6.5-4.3-8.6-.4 1.7-1.3 2.8-2.4 3.4.5-2.5.7-5.1.1-7.6z" />
+    </svg>
+  );
+}
+
+export function useCareerSnapshot(user) {
+  const [career, setCareer] = useState(() => getGuestCareer());
+
+  useEffect(() => {
+    let cancelled = false;
+    setCareer((prev) => ({ ...getGuestCareer(), ...(user ? prev : {}) }));
+    if (user) {
+      listClans().then((res) => {
+        if (cancelled || !res?.my_career) return;
+        setCareer((prev) => ({
+          ...prev,
+          daily_streak: res.my_career.daily_streak ?? prev.daily_streak ?? 0,
+          streak_shields: res.my_career.streak_shields ?? prev.streak_shields ?? 0,
+          career_xp: res.my_career.career_xp ?? prev.career_xp ?? 0,
+          clan_slug: res.my_career.clan_slug ?? prev.clan_slug ?? null,
+        }));
+      });
+    }
+    const onCareerUpdate = (ev) => {
+      if (!ev?.detail) return;
+      setCareer((prev) => ({ ...prev, ...ev.detail }));
+    };
+    window.addEventListener('gibol:career-updated', onCareerUpdate);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('gibol:career-updated', onCareerUpdate);
+    };
+  }, [user]);
+
+  return career;
+}
+
+export function CareerStatusChip4a({ compact = false }) {
+  const navigate = useNavigate();
+  const { lang } = useApp();
+  const auth = useOptionalAuth();
+  const user = auth?.user || null;
+  const career = useCareerSnapshot(user);
+  const tier = computeCareerTier(career?.career_xp || 0);
+  const streak = Number(career?.daily_streak) || 0;
+  const shields = Number(career?.streak_shields) || 0;
+  const tx = (en, id) => (lang === 'id' ? id : en);
+
+  return (
+    <button
+      type="button"
+      onClick={() => navigate('/papan')}
+      title={tx(
+        `Daily streak: ${streak}d · Shields: ${shields} · Rank: ${tier.current.label.en} (${tier.xp} XP)`,
+        `Streak harian: ${streak} hari · Perisai: ${shields} · Kasta: ${tier.current.label.id} (${tier.xp} XP)`
+      )}
+      style={{
+        appearance: 'none',
+        border: '1px solid var(--g4-border)',
+        background: 'var(--g4-surface)',
+        color: 'var(--g4-text)',
+        borderRadius: 999,
+        padding: compact ? '5px 8px' : '6px 10px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        cursor: 'pointer',
+        font: '700 11px/1 var(--g4-font-mono)',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      <span
+        style={{
+          color: streak > 0 ? 'var(--g4-scarlet-soft)' : 'var(--g4-muted)',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 3,
+        }}
+      >
+        <FlameGlyph size={12} />
+        <span>{streak}</span>
+      </span>
+      {shields > 0 && (
+        <span
+          style={{
+            color: '#10B981',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 2,
+          }}
+        >
+          <IconShield size={11} />
+          <span>{shields}</span>
+        </span>
+      )}
+      {!compact && (
+        <span
+          style={{
+            color: tier.current.color,
+            borderLeft: '1px solid var(--g4-border)',
+            paddingLeft: 6,
+            fontFamily: 'var(--g4-font-ui)',
+            fontWeight: 700,
+          }}
+        >
+          {tier.current.label[lang] || tier.current.label.id}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function buildNavItems(tx, grupTarget) {
+  return [
+    {
+      key: 'main',
+      Icon: IconMain,
+      label: tx('Today', 'Hari Ini'),
+      webLabel: tx('Today & Picks', 'Hari Ini'),
+      to: '/',
+      match: (p) => p === '/' || p === '/main' || p.startsWith('/pick/'),
+    },
+    {
+      key: 'skor',
+      Icon: IconSkor,
+      label: tx('Live', 'Live'),
+      webLabel: tx('Live Center', 'Skor Live'),
+      to: '/skor',
+      match: (p) => p.startsWith('/skor'),
+    },
+    {
+      key: 'arena',
+      Icon: IconBracket,
+      label: tx('Brackets', 'Turnamen'),
+      webLabel: tx('Brackets & Tables', 'Turnamen'),
+      to: '/arena',
+      match: (p) =>
+        p.startsWith('/arena') ||
+        p.startsWith('/bagan') ||
+        p.startsWith('/simulasi') ||
+        p.startsWith('/tools'),
+    },
+    {
+      key: 'grup',
+      Icon: IconGrup,
+      label: tx('Grups', 'Grup'),
+      webLabel: tx('Grups & Clans', 'Grup & Klub'),
+      to: grupTarget,
+      match: (p) =>
+        p === '/grup' ||
+        p.startsWith('/grup/') ||
+        p.startsWith('/g/') ||
+        p.startsWith('/p/') ||
+        p.startsWith('/gugur/'),
+    },
+    {
+      key: 'papan',
+      Icon: IconTrophy,
+      label: tx('Rank', 'Peringkat'),
+      webLabel: tx('Leaderboards', 'Peringkat'),
+      to: '/papan',
+      match: (p) => p.startsWith('/papan') || p.startsWith('/profil'),
+    },
+  ];
+}
 
 export function WebMasthead4a({ grupCode }) {
   const navigate = useNavigate();
@@ -47,14 +227,7 @@ export function WebMasthead4a({ grupCode }) {
 
   const path = location?.pathname || '/';
   const grupTarget = grupCode ? `/grup/${grupCode}` : '/grup';
-
-  const navItems = [
-    { key: 'arena', label: tx('Today & Picks', 'Hari Ini'), to: '/', match: (p) => p === '/' || p === '/main' || p.startsWith('/pick/') },
-    { key: 'simulasi', label: tx('Playoff Brackets', 'Bagan Playoff'), to: '/simulasi', match: (p) => p.startsWith('/simulasi') || p.startsWith('/bagan') },
-    { key: 'tools', label: tx('Table Predictor', 'Prediksi Klasemen'), to: '/tools', match: (p) => p.startsWith('/tools') },
-    { key: 'skor', label: tx('Live Scores', 'Skor Live'), to: '/skor', match: (p) => p.startsWith('/skor') },
-    { key: 'grup', label: tx('My Grups', 'Grup WA'), to: grupTarget, match: (p) => p === '/grup' || p.startsWith('/grup/') || p.startsWith('/g/') || p.startsWith('/p/') },
-  ];
+  const navItems = buildNavItems(tx, grupTarget);
 
   return (
     <div className="g4-web-masthead" role="banner">
@@ -84,7 +257,7 @@ export function WebMasthead4a({ grupCode }) {
                     ...(active ? S.webNavLinkActive : null),
                   }}
                 >
-                  {item.label}
+                  {item.webLabel}
                 </button>
               );
             })}
@@ -92,6 +265,7 @@ export function WebMasthead4a({ grupCode }) {
         </div>
 
         <div style={S.webRight}>
+          <CareerStatusChip4a />
           <button
             type="button"
             onClick={cycleTzPref}
@@ -150,44 +324,15 @@ export function WebMasthead4a({ grupCode }) {
   );
 }
 
-export default function TabBar4a({ active = 'main', grupCode, lang: propLang }) {
+export default function TabBar4a({ active = '', grupCode, lang: propLang }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { lang: ctxLang } = useApp();
   const lang = propLang || ctxLang || 'id';
   const tx = (en, id) => (lang === 'id' ? id : en);
   const path = location?.pathname || '/';
-
-  const mobileTabs = [
-    {
-      key: 'main',
-      Icon: IconMain,
-      label: tx('Arena', 'Arena'),
-      to: '/',
-      on: path === '/' || path === '/main' || path.startsWith('/simulasi') || path.startsWith('/bagan'),
-    },
-    {
-      key: 'tools',
-      Icon: IconTable,
-      label: tx('Tables', 'Klasemen'),
-      to: '/tools',
-      on: path.startsWith('/tools'),
-    },
-    {
-      key: 'grup',
-      Icon: IconGrup,
-      label: tx('Grup', 'Grup'),
-      to: grupCode ? `/grup/${grupCode}` : '/grup',
-      on: active === 'grup' || path === '/grup' || path.startsWith('/grup/'),
-    },
-    {
-      key: 'skor',
-      Icon: IconSkor,
-      label: tx('Scores', 'Skor'),
-      to: '/skor',
-      on: active === 'skor' || path.startsWith('/skor'),
-    },
-  ];
+  const grupTarget = grupCode ? `/grup/${grupCode}` : '/grup';
+  const items = buildNavItems(tx, grupTarget);
 
   return (
     <>
@@ -198,21 +343,25 @@ export default function TabBar4a({ active = 'main', grupCode, lang: propLang }) 
         style={S.mobileBar}
         aria-label={tx('Mobile navigation', 'Navigasi utama')}
       >
-        {mobileTabs.map(({ key, Icon, label, to, on }) => (
-          <button
-            key={key}
-            type="button"
-            aria-current={on ? 'page' : undefined}
-            onClick={() => navigate(to)}
-            style={{
-              ...S.mobileTab,
-              color: on ? 'var(--g4-accent)' : 'var(--g4-muted)',
-            }}
-          >
-            <Icon size={20} />
-            <span style={{ ...S.mobileLabel, fontWeight: on ? 700 : 500 }}>{label}</span>
-          </button>
-        ))}
+        {items.map(({ key, Icon, label, to, match }) => {
+          const on = active === key || match(path);
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-current={on ? 'page' : undefined}
+              onClick={() => navigate(to)}
+              style={{
+                ...S.mobileTab,
+                color: on ? 'var(--g4-accent)' : 'var(--g4-muted)',
+              }}
+            >
+              {on && <span aria-hidden="true" style={S.activeTopIndicator} />}
+              <Icon size={19} />
+              <span style={{ ...S.mobileLabel, fontWeight: on ? 700 : 500 }}>{label}</span>
+            </button>
+          );
+        })}
       </nav>
     </>
   );
@@ -227,13 +376,13 @@ const S = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 16,
+    gap: 14,
     boxSizing: 'border-box',
   },
   webLeft: {
     display: 'flex',
     alignItems: 'center',
-    gap: 20,
+    gap: 18,
     minWidth: 0,
   },
   brandBtn: {
@@ -255,7 +404,7 @@ const S = {
   },
   webNavLink: {
     appearance: 'none',
-    border: 'none',
+    border: '1px solid transparent',
     background: 'transparent',
     color: 'var(--g4-text-muted)',
     font: '600 13px/1 var(--g4-font-ui)',
@@ -299,7 +448,6 @@ const S = {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 0,
     cursor: 'pointer',
   },
   newGrupBtn: {
@@ -307,63 +455,79 @@ const S = {
     border: '1px solid var(--g4-border-strong)',
     background: 'var(--g4-surface)',
     color: 'var(--g4-text)',
-    borderRadius: 8,
-    padding: '7px 12px',
-    font: '600 12.5px/1 var(--g4-font-ui)',
+    borderRadius: 9,
+    padding: '8px 12px',
+    font: '700 12px/1 var(--g4-font-ui)',
     cursor: 'pointer',
     whiteSpace: 'nowrap',
   },
   signInBtn: {
     appearance: 'none',
     border: 'none',
-    background: 'var(--g4-scarlet)',
+    background: 'var(--g4-accent)',
     color: '#FFFFFF',
-    borderRadius: 8,
+    borderRadius: 9,
     padding: '8px 13px',
-    font: '600 12.5px/1 var(--g4-font-ui)',
+    font: '700 12px/1 var(--g4-font-ui)',
     cursor: 'pointer',
     whiteSpace: 'nowrap',
   },
   avatarBtn: {
     appearance: 'none',
-    border: '1px solid var(--g4-border-strong)',
+    border: '1.5px solid var(--g4-accent)',
+    background: 'var(--g4-ink-block)',
+    color: 'var(--g4-on-ink)',
     width: 32,
     height: 32,
     borderRadius: '50%',
-    background: 'var(--g4-ink-block)',
-    color: 'var(--g4-on-ink)',
-    font: '700 12px/1 var(--g4-font-ui)',
+    font: '700 12.5px/1 var(--g4-font-ui)',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     cursor: 'pointer',
   },
   mobileBar: {
     position: 'fixed',
-    bottom: 0,
     left: 0,
     right: 0,
-    maxWidth: 480,
+    bottom: 0,
     margin: '0 auto',
-    display: 'flex',
-    borderTop: '1px solid var(--g4-border)',
-    background: 'var(--g4-tabbar-bg)',
-    backdropFilter: 'blur(18px) saturate(150%)',
-    WebkitBackdropFilter: 'blur(18px) saturate(150%)',
-    padding: '8px 8px var(--g4-safe-bottom)',
-    boxSizing: 'border-box',
     zIndex: 50,
+    background: 'var(--g4-tabbar-bg)',
+    backdropFilter: 'blur(18px) saturate(160%)',
+    WebkitBackdropFilter: 'blur(18px) saturate(160%)',
+    borderTop: '1px solid var(--g4-border)',
+    display: 'flex',
+    justifyContent: 'space-around',
+    paddingTop: 6,
+    paddingBottom: 'calc(7px + env(safe-area-inset-bottom, 0px))',
   },
   mobileTab: {
-    appearance: 'none',
-    background: 'none',
-    border: 'none',
+    position: 'relative',
     flex: 1,
+    appearance: 'none',
+    border: 'none',
+    background: 'transparent',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 3,
-    padding: '2px 0',
+    minHeight: 46,
+    padding: '2px 2px',
     cursor: 'pointer',
   },
+  activeTopIndicator: {
+    position: 'absolute',
+    top: -6,
+    width: 22,
+    height: 2.5,
+    borderRadius: 2,
+    background: 'var(--g4-accent)',
+  },
   mobileLabel: {
-    font: '500 10.5px/1.1 var(--g4-font-ui)',
+    font: '500 10px/1.1 var(--g4-font-ui)',
+    letterSpacing: '-0.01em',
+    whiteSpace: 'nowrap',
   },
 };

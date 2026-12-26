@@ -20,6 +20,7 @@ import {
 } from './tablePredictor.js';
 import { COMPETITIONS, BRACKET_COMPETITION_ORDER } from './competitions.js';
 import { skinForCompetition } from './sportSkins.js';
+import { getGuestBracket } from './guestStore.js';
 import { cardUrl, shareCard } from './share.js';
 import { listMyGrups, upsertTablePrediction } from './api.js';
 import Logo4a from './components/Logo4a.jsx';
@@ -71,7 +72,7 @@ function ToolsHub() {
             <IconChevronLeft size={20} />
           </button>
           <Logo4a size={12} />
-          <h1 style={S.headerTitle}>{tx('Predictor Tools', 'Alat Prediksi')}</h1>
+          <h1 style={S.headerTitle}>{tx('Brackets & Standings', 'Studio Turnamen')}</h1>
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <button type="button" onClick={toggleLang} style={S.ctrlPill}>
@@ -90,14 +91,14 @@ function ToolsHub() {
 
       <div className="g4-body" style={S.body}>
         <div style={S.heroBox}>
-          <div style={S.eyebrow}>{tx('ZERO LOGIN · INSTANT SHARE', 'TANPA DAFTAR · LANGSUNG BAGIKAN')}</div>
+          <div style={S.eyebrow}>{tx('TOURNAMENT & SEASON STUDIO · ZERO LOGIN', 'STUDIO BAGAN & KLASEMEN · TANPA DAFTAR')}</div>
           <div style={S.heroHeading}>
-            {tx('Simulate standings & brackets in 30 seconds.', 'Susun klasemen & skenario juara dalam 30 detik.')}
+            {tx('Build Playoff Brackets & Rank Full-Season Club Tables.', 'Rakit Bagan Playoff & Susun Klasemen Klub Musim Penuh.')}
           </div>
           <p style={S.heroSub}>
             {tx(
-              'Curated for Indonesia, Singapore, Australia, and global tentpoles. Share your card straight into your WhatsApp grup.',
-              'Dikurasi untuk Indonesia, Singapura, Australia, dan turnamen dunia. Bagikan kartumu langsung ke grup WhatsApp.'
+              'Draft freely in 30 seconds, test upset paths, share 9:16 Story cards, and lock your official entry for your WhatsApp grup.',
+              'Rakit draf bebas dalam 30 detik, uji jalur kejutan, bagikan kartu Story 9:16, lalu kunci resmi untuk grup WhatsApp kamu.'
             )}
           </p>
         </div>
@@ -156,7 +157,7 @@ function ToolsHub() {
         </div>
 
         <div style={S.sectionRule}>
-          <span style={S.sectionTitle}>{tx('Playoff Bracket Simulators', 'Simulator Bagan Playoff')}</span>
+          <span style={S.sectionTitle}>{tx('Playoff Bracket Studio (Draft & Official Lock)', 'Studio Bagan Playoff (Draf & Kunci Resmi)')}</span>
           <span style={S.sectionMeta}>{tx('5 formats', '5 format')}</span>
         </div>
 
@@ -165,11 +166,12 @@ function ToolsHub() {
             const c = COMPETITIONS[compKey];
             if (!c) return null;
             const skin = skinForCompetition(compKey, c);
+            const hasDraft = Boolean(getGuestBracket(compKey, 'full')?.slots?.length);
             return (
               <button
                 key={compKey}
                 type="button"
-                onClick={() => navigate(`/simulasi/${encodeURIComponent(compKey)}`)}
+                onClick={() => navigate(`/bagan/${encodeURIComponent(compKey)}`)}
                 className="g4-interactive-card"
                 style={S.simCardBtn}
               >
@@ -179,7 +181,9 @@ function ToolsHub() {
                   </span>
                   <span>{lang === 'id' ? c.labelI18n.id : c.labelI18n.en}</span>
                 </span>
-                <span style={{ color: 'var(--g4-accent)', fontWeight: 700 }}>→</span>
+                <span style={{ color: hasDraft ? '#10B981' : 'var(--g4-accent)', fontWeight: 700, fontSize: 12 }}>
+                  {hasDraft ? tx('Draft ✓', 'Draf ✓') : '→'}
+                </span>
               </button>
             );
           })}
@@ -188,7 +192,7 @@ function ToolsHub() {
         <KasFooter4a lang={lang} />
       </div>
 
-      <TabBar4a active="main" lang={lang} />
+      <TabBar4a active="arena" lang={lang} />
     </div>
   );
 }

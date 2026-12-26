@@ -128,8 +128,8 @@ function ProfileInner() {
   const initial = (name || '?').charAt(0).toUpperCase();
 
   return (
-    <div className="g4-shell" style={S.shell}>
-      <SEO title="Profil — Pick'em | gibol.co" description="Profil Pick'em kamu." noindex />
+    <div className="g4-shell g4-web-wide" style={S.shell}>
+      <SEO title="Profil & Pengaturan | Gibol" description="Profil dan pengaturan Gibol kamu." noindex />
       <header style={S.header}>
         <button type="button" onClick={() => navigate('/')} aria-label={tx('Back', 'Kembali')} className="g4-mobile-only" style={S.back}>
           <IconChevronLeft size={20} />
@@ -171,9 +171,9 @@ function ProfileInner() {
         <div style={S.sectionLabel}>{competition?.label || competitionKey}</div>
         <div style={S.tiles}>
           <Tile value={loading ? '…' : profile?.points ?? 0} label={tx('points', 'poin')} />
-          <Tile value={loading ? '…' : profile?.rank ? `#${profile.rank}` : '—'} label={tx('national rank', 'peringkat nasional')} />
-          <Tile value={loading ? '…' : profile?.accuracy_pct != null ? `${profile.accuracy_pct}%` : '—'} label={tx('accuracy', 'akurasi')} />
-          <Tile value={loading ? '…' : profile?.streak?.current_streak ?? 0} label={tx('streak', 'streak')} />
+          <Tile value={loading ? '…' : profile?.career_xp ?? 0} label={tx('career XP', 'XP karier')} />
+          <Tile value={loading ? '…' : profile?.streak?.daily_streak ?? 0} label={tx('daily streak', 'streak harian')} />
+          <Tile value={loading ? '…' : `${profile?.streak?.streak_shields ?? 0}/2`} label={tx('streak shields', 'perisai streak')} />
         </div>
 
         {profile?.badges?.earned?.length > 0 && (

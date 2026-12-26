@@ -97,10 +97,10 @@ export default function KasFooter4a({ lang = 'id' }) {
         <div style={S.colLinks}>
           <div style={S.colTitle}>{tx('PLAY ON GIBOL', 'MAIN DI GIBOL')}</div>
           <Link to="/" style={S.link}>{tx('Today & Matchday Picks', 'Laga Hari Ini & Tebak Skor')}</Link>
-          <Link to="/simulasi" style={S.link}>{tx('Playoff Bracket Studio', 'Simulasi Bagan Playoff')}</Link>
-          <Link to="/tools" style={S.link}>{tx('Club Standings Predictors', 'Prediksi Klasemen Klub')}</Link>
-          <Link to="/skor" style={S.link}>{tx('Live Scores & Schedule', 'Skor Live & Jadwal')}</Link>
-          <Link to="/papan" style={S.link}>{tx('National Leaderboard', 'Papan Klasemen Nasional')}</Link>
+          <Link to="/arena" style={S.link}>{tx('Brackets & Standings Studio', 'Studio Bagan & Klasemen')}</Link>
+          <Link to="/skor" style={S.link}>{tx('Live Scores & Nobar Table', 'Skor Live & Klasemen Nobar')}</Link>
+          <Link to="/grup" style={S.link}>{tx('WhatsApp Grups & Supporter Clans', 'Grup WA & Klub Suporter')}</Link>
+          <Link to="/papan" style={S.link}>{tx('National Leaderboard & Career', 'Papan Nasional & Karier')}</Link>
           <Link to="/aturan" style={S.link}>{tx('How Points & Fair Play Work', 'Aturan Poin & Fair Play')}</Link>
         </div>
 

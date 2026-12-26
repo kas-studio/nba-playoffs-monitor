@@ -905,7 +905,7 @@ export default function NBADashboard() {
             >
               {VERSION_LABEL}
             </span>
-            {lang === 'id' ? 'ESPN · Dibuat oleh Claude' : 'ESPN · Built by Claude'}
+            {'ESPN · KAS Studio'}
           </div>
         </footer>
       </div>

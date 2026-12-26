@@ -187,8 +187,8 @@ body:has(.g4-invite-page),
 
   .g4-shell:has(.g4-tabbar) > header,
   .g4-shell:has(.g4-web-masthead) > header {
-    max-width: 920px;
-    margin: 0 auto 12px !important;
+    max-width: 1120px;
+    margin: 0 auto 14px !important;
     padding-top: 4px !important;
   }
 
@@ -198,7 +198,7 @@ body:has(.g4-invite-page),
 
   .g4-shell:has(.g4-tabbar):not(.g4-web-wide) .g4-body,
   .g4-shell:has(.g4-web-masthead):not(.g4-web-wide) .g4-body {
-    max-width: 920px !important;
+    max-width: 1120px !important;
     margin: 0 auto !important;
     padding: 8px 0 0 !important;
   }

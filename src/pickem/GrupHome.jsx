@@ -51,6 +51,7 @@ import TabBar4a from './components/TabBar4a.jsx';
 import KasFooter4a from './components/KasFooter4a.jsx';
 import ClubShield4a, { dualClubMeshStyle } from './components/ClubShield4a.jsx';
 import GrupPickMatrix4a from './components/GrupPickMatrix4a.jsx';
+import GrupBanterWall4a from './components/GrupBanterWall4a.jsx';
 import StoryTicketModal4a from './components/StoryTicketModal4a.jsx';
 import {
   IconGiftReward,
@@ -1021,6 +1022,8 @@ function GrupHomeInner() {
               </div>
             )}
 
+            <GrupBanterWall4a grupCode={league.invite_code} lang={lang} />
+
             {/* Touchline Banter Quick-Pills -> WhatsApp */}
             <div style={S.consensusCard}>
               <div style={S.nextEyebrow}>
@@ -1029,7 +1032,7 @@ function GrupHomeInner() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
                 {[
                   tx(`Cold at the top of ${league.name}!`, `Dingin banget di puncak klasemen ${league.name}!`),
-                  tx(`Exact score hit — Topi Pekan incoming!`, `Skor tepat mendarat — siap ambil Topi Pekan!`),
+                  tx(`Exact score hit: Topi Pekan incoming!`, `Skor tepat mendarat: siap ambil Topi Pekan!`),
                   tx(`Check the Pick Matrix before talking!`, `Cek Matrix Laga dulu baru komentar di grup!`),
                 ].map((quips, idx) => (
                   <a

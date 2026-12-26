@@ -964,17 +964,18 @@
       "key": "LIGA1-2026-27",
       "sport": "bola",
       "season": "2026-27",
+      "tier": "active-season",
       "label": {
-        "en": "Super League",
-        "id": "Super League"
+        "en": "BRI Super League",
+        "id": "BRI Super League"
       },
       "labelShort": {
         "en": "Liga 1",
         "id": "Liga 1"
       },
       "labelLong": {
-        "en": "Super League Indonesia 2026/27",
-        "id": "Super League Indonesia 2026/27"
+        "en": "BRI Super League Indonesia 2026/27",
+        "id": "BRI Super League Indonesia 2026/27"
       },
       "structure": "league",
       "rounds": {
@@ -997,10 +998,10 @@
         "offsetMin": 0
       },
       "feed": {
-        "provider": "espn",
+        "provider": "manual",
         "code": "idn.1",
         "mode": "rolling",
-        "status": "pending",
+        "status": "live",
         "seedMode": "create",
         "tricodeOverrides": {
           "BHA": "BHY",
@@ -1011,24 +1012,24 @@
           "SPFC": "SPD"
         },
         "clubs": {
-          "Arema Indonesia": "ARC",
+          "Arema FC": "ARC",
           "Bali United": "BLU",
-          "Bhayangkara Presisi": "BHY",
+          "Bhayangkara Lampung FC": "BHY",
           "Borneo FC": "BOR",
           "Dewa United": "DEW",
+          "Garudayaksa FC": "GYK",
+          "Isen Mulang Kalteng": "IKF",
+          "Java United FC": "JAV",
           "Madura United FC": "MDR",
-          "Malut United": "MAL",
-          "PSBS Biak": "BIA",
           "PSIM Yogyakarta": "PSI",
           "PSM Makassar": "PSM",
+          "PSS Sleman": "SLM",
           "Persebaya Surabaya": "PSS",
-          "Persib": "PSB",
-          "Persija": "PSJ",
-          "Persijap": "PJP",
+          "Persib Bandung": "PSB",
+          "Persija Jakarta": "PSJ",
+          "Persijap Jepara": "PJP",
           "Persik Kediri": "KED",
-          "Persis Solo": "PSO",
-          "Persita": "PST",
-          "Semen Padang": "SPD"
+          "Persita Tangerang": "PST"
         }
       },
       "teamsLeagueKey": "LIGA1-2026-27",

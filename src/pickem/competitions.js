@@ -432,32 +432,26 @@ const ROWS = [
     key: 'LIGA1-2026-27',
     sport: 'bola',
     season: '2026-27',
-    label: { en: 'Super League', id: 'Super League' },
+    tier: 'active-season',
+    label: { en: 'BRI Super League', id: 'BRI Super League' },
     labelShort: { en: 'Liga 1', id: 'Liga 1' },
-    labelLong: { en: 'Super League Indonesia 2026/27', id: 'Super League Indonesia 2026/27' },
+    labelLong: { en: 'BRI Super League Indonesia 2026/27', id: 'BRI Super League Indonesia 2026/27' },
     structure: 'league',
     rounds: { unit: 'MW', count: 34 },
     features: { match: true, score: true, jagoan: true, bracket: false, survivor: true },
-    // Opens when the feed does: ESPN idn.1 has no 2026/27 data on
-    // 2026-10-01 (calendar ends 2026-05-23). The cron creates matchweeks
-    // from ESPN the moment they appear (feed.seedMode 'create').
     window: { opensAt: '2026-10-15T00:00:00Z', closesAt: '2027-06-15T00:00:00Z' },
     lock: { policy: 'kickoff', offsetMin: 0 },
     feed: {
-      provider: 'espn', code: 'idn.1', mode: 'rolling', status: 'pending',
+      provider: 'manual', code: 'idn.1', mode: 'rolling', status: 'live',
       seedMode: 'create',
-      // teams.tricode is global and three letters (teams_tricode_check):
-      // ESPN 'BHA' collides with Brighton, 'PER' with Peru, and BALI / PSBS /
-      // PSIM / SPFC are four letters. Verified against all 108 prod tricodes
-      // on 2026-10-01.
       tricodeOverrides: { BHA: 'BHY', PER: 'PJP', BALI: 'BLU', PSBS: 'BIA', PSIM: 'PSI', SPFC: 'SPD' },
       clubs: {
-        'Arema Indonesia': 'ARC', 'Bali United': 'BLU', 'Bhayangkara Presisi': 'BHY',
-        'Borneo FC': 'BOR', 'Dewa United': 'DEW', 'Madura United FC': 'MDR',
-        'Malut United': 'MAL', 'PSBS Biak': 'BIA', 'PSIM Yogyakarta': 'PSI',
-        'PSM Makassar': 'PSM', 'Persebaya Surabaya': 'PSS', 'Persib': 'PSB',
-        'Persija': 'PSJ', 'Persijap': 'PJP', 'Persik Kediri': 'KED', 'Persis Solo': 'PSO',
-        'Persita': 'PST', 'Semen Padang': 'SPD',
+        'Arema FC': 'ARC', 'Bali United': 'BLU', 'Bhayangkara Lampung FC': 'BHY',
+        'Borneo FC': 'BOR', 'Dewa United': 'DEW', 'Garudayaksa FC': 'GYK',
+        'Isen Mulang Kalteng': 'IKF', 'Java United FC': 'JAV', 'Madura United FC': 'MDR',
+        'PSIM Yogyakarta': 'PSI', 'PSM Makassar': 'PSM', 'PSS Sleman': 'SLM',
+        'Persebaya Surabaya': 'PSS', 'Persib Bandung': 'PSB', 'Persija Jakarta': 'PSJ',
+        'Persijap Jepara': 'PJP', 'Persik Kediri': 'KED', 'Persita Tangerang': 'PST',
       },
     },
     teamsLeagueKey: 'LIGA1-2026-27',
@@ -651,7 +645,7 @@ export const ACTIVE_FEED_KEYS = ROWS.filter((r) => r.feed.status === 'live' || r
  *   2. Upcoming Playoff tentpoles next in chronological `openAt` order so visitors can always
  *      preview & simulate upcoming knockout brackets without hiding today's live matches.
  */
-const HOME_LIVE_PRIORITY = ['UCL-LEAGUE-2026-27', 'EPL-2026-27', 'NBA-2026-27', 'LIGA1-2026-27'];
+const HOME_LIVE_PRIORITY = ['LIGA1-2026-27', 'EPL-2026-27', 'NBA-2026-27', 'UCL-LEAGUE-2026-27'];
 
 export function getHomeCompetitions(now = new Date()) {
   const t = now.getTime();

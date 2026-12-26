@@ -80,6 +80,13 @@ import upsertTablePredictionHandler from './_lib/pickem/upsert-table-prediction.
 import listTableLeaderboardHandler from './_lib/pickem/list-table-leaderboard.js';
 import grupMatrixHandler from './_lib/pickem/grup-matrix.js';
 import liveAutosyncHandler from './_lib/pickem/live-autosync.js';
+import {
+  listClansHandler,
+  joinClanHandler,
+  fixtureIntelHandler,
+  upsertMicroCallHandler,
+  matchBanterHandler,
+} from './_lib/pickem/v4-engagement.js';
 
 const CAPACITOR_ORIGINS = new Set([
   'https://www.gibol.co',
@@ -150,6 +157,11 @@ export default async function handler(req, res) {
     case 'list-table-leaderboard': return listTableLeaderboardHandler(req, res);
     case 'grup-matrix':            return grupMatrixHandler(req, res);
     case 'sync-live':              return liveAutosyncHandler(req, res);
+    case 'list-clans':             return listClansHandler(req, res);
+    case 'join-clan':              return joinClanHandler(req, res);
+    case 'fixture-intel':          return fixtureIntelHandler(req, res);
+    case 'upsert-micro-call':      return upsertMicroCallHandler(req, res);
+    case 'match-banter':           return matchBanterHandler(req, res);
     default:
       return res.status(400).json({
         error: 'unknown_action',
@@ -164,6 +176,7 @@ export default async function handler(req, res) {
           'approve-member', 'grant-entitlement', 'rollover-league', 'ops-playoff',
           'get-fixture', 'get-prediction', 'fixture-consensus', 'update-profile', 'leaderboard-national', 'enter-result',
           'upsert-table-prediction', 'list-table-leaderboard', 'grup-matrix', 'sync-live',
+          'list-clans', 'join-clan', 'fixture-intel', 'upsert-micro-call', 'match-banter',
         ],
       });
   }

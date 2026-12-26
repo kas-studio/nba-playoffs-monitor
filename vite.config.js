@@ -21,5 +21,10 @@ export default defineConfig({
       ? { proxy: { '/api': { target: apiTarget, changeOrigin: true, secure: true } } }
       : {}),
   },
-  build: { outDir: 'dist', sourcemap: false },
+  build: {
+    target: ['es2020', 'chrome80', 'safari14'],
+    cssTarget: ['chrome80', 'safari14'],
+    outDir: 'dist',
+    sourcemap: false,
+  },
 });

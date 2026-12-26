@@ -16,6 +16,7 @@
  */
 
 import { getSupabaseAdmin, getUserFromAuthHeader } from '../supabaseAdmin.js';
+import { touchServerDailyStreak } from './v4-engagement.js';
 
 const OUTCOMES = new Set(['H', 'D', 'A']);
 
@@ -136,7 +137,9 @@ export default async function handler(req, res) {
     console.error('[predict] last_predicted_at stamp failed', e);
   }
 
-  return res.status(200).json({ ok: true, prediction: upserted });
+  const career = await touchServerDailyStreak(admin, user.id, 10, 3);
+
+  return res.status(200).json({ ok: true, prediction: upserted, career });
 }
 
 function parseBody(req) {

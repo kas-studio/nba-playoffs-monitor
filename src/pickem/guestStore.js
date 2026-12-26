@@ -20,11 +20,16 @@
 // useGuestStore() mount.
 // ============================================================================
 
+import { advanceDailyStreakState, wibDateString } from './career4a.js';
+
 const DEVICE_KEY = 'gibol:pickem:device-id';
 const QUEUE_KEY = 'gibol:pickem:guest-predictions';
 const BRACKET_QUEUE_KEY = 'gibol:pickem:guest-brackets';
 const NUDGE_KEY = 'gibol:pickem:nudged';
 const INVITE_KEY = 'gibol:pickem:guest-invite';
+const CAREER_KEY = 'gibol:pickem:guest-career';
+const MICRO_KEY = 'gibol:pickem:guest-micro-calls';
+const SAVE_PROMPT_DISMISSED_KEY = 'gibol:pickem:save-prompt-dismissed';
 
 const isBrowser = typeof window !== 'undefined' && typeof localStorage !== 'undefined';
 
@@ -118,6 +123,7 @@ export function saveGuestPrediction(payload) {
   const merged = { ...existing, ...payload, updated_at: new Date().toISOString() };
   map[payload.fixture_id] = merged;
   writeQueue(map);
+  touchGuestCareer(existing.fixture_id ? 3 : 10);
   return merged;
 }
 
@@ -292,4 +298,99 @@ export function claimGuestBrackets(upsertBracketFn) {
     writeBracketQueue(map);
     return { ok: true, claimed };
   })();
+}
+
+// ── Gibol v4 — Guest Career, Daily Streak, Clan & Micro-Call Persistence ────
+export function getGuestCareer() {
+  if (!isBrowser) {
+    return { daily_streak: 0, best_daily_streak: 0, streak_shields: 0, career_xp: 0, clan_slug: null };
+  }
+  try {
+    const raw = localStorage.getItem(CAREER_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      daily_streak: Number(parsed?.daily_streak) || 0,
+      best_daily_streak: Number(parsed?.best_daily_streak) || 0,
+      streak_shields: Number(parsed?.streak_shields) || 0,
+      last_active_day: parsed?.last_active_day || null,
+      career_xp: Number(parsed?.career_xp) || 0,
+      clan_slug: parsed?.clan_slug || null,
+    };
+  } catch {
+    return { daily_streak: 0, best_daily_streak: 0, streak_shields: 0, career_xp: 0, clan_slug: null };
+  }
+}
+
+export function touchGuestCareer(xpGain = 10) {
+  if (!isBrowser) return null;
+  const cur = getGuestCareer();
+  const next = {
+    ...cur,
+    ...advanceDailyStreakState(cur, wibDateString(), xpGain),
+  };
+  try {
+    localStorage.setItem(CAREER_KEY, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent('gibol:career-updated', { detail: next }));
+  } catch {}
+  return next;
+}
+
+export function saveGuestClan(clanSlug) {
+  if (!isBrowser) return null;
+  const cur = getGuestCareer();
+  const next = {
+    ...cur,
+    clan_slug: clanSlug || null,
+    career_xp: cur.clan_slug ? cur.career_xp : (cur.career_xp || 0) + 15,
+  };
+  try {
+    localStorage.setItem(CAREER_KEY, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent('gibol:career-updated', { detail: next }));
+  } catch {}
+  return next;
+}
+
+export function saveGuestMicroCall({ fixture_id, prop_key, picked_value }) {
+  if (!isBrowser || !fixture_id || !prop_key || !picked_value) return null;
+  try {
+    const raw = localStorage.getItem(MICRO_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    if (!map[fixture_id]) map[fixture_id] = {};
+    map[fixture_id][prop_key] = picked_value;
+    localStorage.setItem(MICRO_KEY, JSON.stringify(map));
+    touchGuestCareer(5);
+    return map[fixture_id];
+  } catch {
+    return null;
+  }
+}
+
+export function getGuestMicroCalls(fixtureId) {
+  if (!isBrowser || !fixtureId) return {};
+  try {
+    const raw = localStorage.getItem(MICRO_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    return map[fixtureId] || {};
+  } catch {
+    return {};
+  }
+}
+
+export function shouldShowGuestSavePrompt() {
+  if (!isBrowser) return false;
+  try {
+    if (sessionStorage.getItem(SAVE_PROMPT_DISMISSED_KEY) === '1') return false;
+    const count = Object.keys(readQueue()).length;
+    const brackets = Object.keys(readBracketQueue()).length;
+    return count >= 3 || brackets >= 1;
+  } catch {
+    return false;
+  }
+}
+
+export function dismissGuestSavePrompt() {
+  if (!isBrowser) return;
+  try {
+    sessionStorage.setItem(SAVE_PROMPT_DISMISSED_KEY, '1');
+  } catch {}
 }

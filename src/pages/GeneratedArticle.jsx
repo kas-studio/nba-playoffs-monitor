@@ -9,6 +9,8 @@ import HeroBand from '../components/v2/HeroBand.jsx';
 import PullQuote from '../components/v2/PullQuote.jsx';
 import EditorialFootnote from '../components/v2/EditorialFootnote.jsx';
 import AiByline from '../components/v2/AiByline.jsx';
+import TabBar4a from '../pickem/components/TabBar4a.jsx';
+import KasFooter4a from '../pickem/components/KasFooter4a.jsx';
 import { setTopbarSubrow } from '../lib/topbarSubrow.js';
 import { fetchArticleEdit, fetchPublishStatus, useEditorSession } from '../lib/editorAuth.js';
 
@@ -477,22 +479,21 @@ export default function GeneratedArticle({ type }) {
   const kickerLine = buildKicker(cfg, fm, league);
 
   return (
-    <main className="v2 v2-article">
+    <main className="g4-shell v2 v2-article" style={{ minHeight: '100dvh', background: 'var(--g4-bg)', color: 'var(--g4-text)', paddingBottom: 88 }}>
       <SEO
-        title={article.title + ' | gibol.co'}
+        title={article.title + ' | Gibol'}
         description={article.description}
         path={`${cfg.routePrefix}/${slug}`}
         keywords={`${cfg.breadcrumbLabel.toLowerCase()} ${fm.home_team || ''} vs ${fm.away_team || ''}, ${league.breadcrumb.toLowerCase()}, ${slug}`}
         jsonLd={article.schema_jsonld && Object.keys(article.schema_jsonld).length > 0 ? article.schema_jsonld : undefined}
       />
 
-      {/* Breadcrumbs above the hero — anchored to the same reading-
-          column max-width so they don't drift on wide viewports. */}
+      {/* Breadcrumbs above the hero — anchored inside Sistem 4a */}
       <div style={{ maxWidth: 1080, margin: '0 auto', padding: '12px 20px 8px' }}>
         <Breadcrumbs
           items={[
-            { name: 'Beranda', to: '/' },
-            { name: league.breadcrumb, to: league.hubPath },
+            { name: 'Hari Ini', to: '/' },
+            { name: 'Kabar', to: '/kabar' },
             { name: cfg.breadcrumbLabel },
           ]}
         />
@@ -631,7 +632,51 @@ export default function GeneratedArticle({ type }) {
           model={fm.model || null}
           updatedAt={fm.published_at || null}
         />
+
+        <div
+          style={{
+            marginTop: 28,
+            padding: '18px 20px',
+            borderRadius: 14,
+            background: 'var(--g4-obsidian-card)',
+            border: '1px solid var(--g4-obsidian-line)',
+            color: 'var(--g4-obsidian-ink)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}
+        >
+          <div>
+            <div style={{ font: '700 10.5px/1 var(--g4-font-mono)', color: 'var(--g4-scarlet-soft)', letterSpacing: '0.08em', marginBottom: 6 }}>
+              ARENA TEBAK SKOR GIBOL · 100% GRATIS
+            </div>
+            <div style={{ font: '700 16px/1.25 var(--g4-font-display)' }}>
+              Sudah baca analisisnya? Kunci tebakan skor & bintang Jagoan x2 sekarang.
+            </div>
+          </div>
+          <Link
+            to="/"
+            style={{
+              background: 'var(--g4-scarlet-soft)',
+              color: '#FFFFFF',
+              textDecoration: 'none',
+              padding: '10px 16px',
+              borderRadius: 10,
+              font: '700 13px/1 var(--g4-font-ui)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Buka Laga Hari Ini →
+          </Link>
+        </div>
+
+        <div style={{ marginTop: 24 }}>
+          <KasFooter4a lang="id" />
+        </div>
       </article>
+      <TabBar4a active="main" lang="id" />
     </main>
   );
 }

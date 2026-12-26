@@ -383,18 +383,40 @@ async function scoreFinalFixtures(finalRows) {
   return { scored, awarded, errors };
 }
 
+// ─── Self-healing earliest stale date lookup ────────────────────────────────
+async function fetchEarliestStaleDate() {
+  const nowIso = new Date().toISOString();
+  const url = `${SUPABASE_URL}/rest/v1/fixtures?league=eq.${encodeURIComponent(LEAGUE_KEY)}&status=neq.final&kickoff_at=lt.${encodeURIComponent(nowIso)}&select=kickoff_at&order=kickoff_at.asc&limit=1`;
+  const res = await fetch(url, {
+    headers: { apikey: SERVICE_ROLE, Authorization: `Bearer ${SERVICE_ROLE}` },
+  });
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return rows?.[0]?.kickoff_at || null;
+}
+
 // ─── Main ───────────────────────────────────────────────────────────────────
 async function main() {
   console.log(`[backfill] mode=${DRY_RUN ? 'DRY-RUN' : 'WRITE'} window=${WINDOW_DAYS}d league=${LEAGUE_KEY}`);
 
   const today = new Date();
+  let effectiveLookback = LOOKBACK_DAYS;
+  const earliestStaleIso = await fetchEarliestStaleDate();
+  if (earliestStaleIso) {
+    const daysAgo = Math.ceil((today.getTime() - Date.parse(earliestStaleIso)) / 86_400_000) + 1;
+    if (Number.isFinite(daysAgo) && daysAgo > effectiveLookback) {
+      effectiveLookback = Math.min(90, daysAgo);
+      console.log(`[backfill] self-heal lookback extended to ${effectiveLookback}d (earliest non-final=${earliestStaleIso.slice(0, 10)})`);
+    }
+  }
+
   const dates = [];
-  for (let i = -LOOKBACK_DAYS; i < WINDOW_DAYS; i++) {
+  for (let i = -effectiveLookback; i < WINDOW_DAYS; i++) {
     const d = new Date(today);
     d.setUTCDate(today.getUTCDate() + i);
     dates.push(yyyymmdd(d));
   }
-  console.log(`[backfill] fetching ESPN scoreboard for ${dates.length} dates: ${dates[0]} → ${dates[dates.length - 1]} (lookback=${LOOKBACK_DAYS}d, forward=${WINDOW_DAYS}d)`);
+  console.log(`[backfill] fetching ESPN scoreboard for ${dates.length} dates: ${dates[0]} → ${dates[dates.length - 1]} (lookback=${effectiveLookback}d, forward=${WINDOW_DAYS}d)`);
 
   const allowedTricodes = await fetchAllowedTricodes();
   console.log(`[backfill] allowed NBA tricodes in teams table: ${allowedTricodes.size}`);
