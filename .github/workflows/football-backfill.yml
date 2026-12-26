@@ -48,7 +48,7 @@ jobs:
           fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - id: list
         env:
           ONLY: ${{ github.event.inputs.competition }}
@@ -77,10 +77,14 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Set up Node 20
+      - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
 
       - name: Backfill + score ${{ matrix.competition }}
         env:

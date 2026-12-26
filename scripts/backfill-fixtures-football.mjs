@@ -748,6 +748,26 @@ async function main() {
   console.log(`[football] fixture scoring: ${finals.length} finals → ${scored} prediction(s) scored, ${awarded} pts awarded${errors ? `, ${errors} error(s)` : ''}`);
   Object.assign(summary, { scoredPredictions: scored, awardedPoints: awarded, scoreErrors: errors });
 
+  if (finals.length > 0) {
+    try {
+      const [{ createClient }, { scoreMicroCallsForFixture }] = await Promise.all([
+        import('@supabase/supabase-js'),
+        import('../api/_lib/pickem/v4-engagement.js'),
+      ]);
+      const admin = createClient(SUPABASE_URL, SERVICE_ROLE, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      let mcSettled = 0;
+      for (const r of finals) {
+        const mc = await scoreMicroCallsForFixture(admin, r);
+        mcSettled += mc?.settled || 0;
+      }
+      if (mcSettled > 0) {
+        console.log(`[football] micro-calls settled: ${mcSettled}`);
+      }
+    } catch {}
+  }
+
   // 6. Tournament shape: re-score every bracket of this competition.
   if (comp.shape === 'tournament') {
     const brackets = await sbSelect(`brackets?competition=eq.${comp.league}&select=id&limit=10000`);

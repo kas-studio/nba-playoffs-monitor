@@ -260,8 +260,9 @@ function mapEvent(event) {
     if (typeof s === 'object' && s.value != null) return parseInt(s.value, 10);
     return null;
   }
-  const homeScore = completed ? parseScore(home.score) : null;
-  const awayScore = completed ? parseScore(away.score) : null;
+  const hasLiveOrFinalScore = completed || statusState === 'in';
+  const homeScore = hasLiveOrFinalScore ? parseScore(home.score) : null;
+  const awayScore = hasLiveOrFinalScore ? parseScore(away.score) : null;
 
   let outcome = null;
   if (completed && homeScore != null && awayScore != null) {
@@ -481,6 +482,23 @@ async function main() {
     console.log(`[backfill] scoring ${finalRows.length} final fixture(s)...`);
     const s = await scoreFinalFixtures(finalRows);
     console.log(`[backfill] scoring done — ${s.scored} prediction(s) scored, ${s.awarded} pts awarded${s.errors ? `, ${s.errors} error(s)` : ''}`);
+    try {
+      const [{ createClient }, { scoreMicroCallsForFixture }] = await Promise.all([
+        import('@supabase/supabase-js'),
+        import('../api/_lib/pickem/v4-engagement.js'),
+      ]);
+      const admin = createClient(SUPABASE_URL, SERVICE_ROLE, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      let mcSettled = 0;
+      for (const r of finalRows) {
+        const mc = await scoreMicroCallsForFixture(admin, r);
+        mcSettled += mc?.settled || 0;
+      }
+      if (mcSettled > 0) {
+        console.log(`[backfill] micro-calls settled: ${mcSettled}`);
+      }
+    } catch {}
   } else {
     console.log('[backfill] no final fixtures to score this run');
   }

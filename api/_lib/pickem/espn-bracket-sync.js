@@ -14,10 +14,7 @@
  *   - Never wipes manual `/ops` results or `teamOverrides`.
  */
 
-import { createClient } from '@supabase/supabase-js';
 import { getTopology, resolveNodeTeams } from '../../../src/pickem/playoffTopology.js';
-import { readOfficialTopologyState, writeOfficialTopologyState } from './topology-state.js';
-import { rescoreCompetitionBrackets } from './ops-playoff.js';
 import { aflMarginBand, nrlMarginBand } from './squiggle-afl.js';
 
 function normStage(stage) {
@@ -240,6 +237,15 @@ export async function syncTopologyFromFixtures({
   if (!getTopology(competition)) {
     return { skipped: true, reason: 'no_topology' };
   }
+  const [
+    { createClient },
+    { readOfficialTopologyState, writeOfficialTopologyState },
+    { rescoreCompetitionBrackets },
+  ] = await Promise.all([
+    import('@supabase/supabase-js'),
+    import('./topology-state.js'),
+    import('./ops-playoff.js'),
+  ]);
   const admin = createClient(supabaseUrl, serviceRole, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
