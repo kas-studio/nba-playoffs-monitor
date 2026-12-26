@@ -59,10 +59,12 @@ Publisher: **KAS Studio** (`South Jakarta, Indonesia` · `www.gibol.co` · `halo
 
 ## 3. Ready-to-Forward WhatsApp Grup Seeder Messages (Today's Pekan 17 & Boxing Day Slate)
 
-### A. Pekan 17 BRI Super League + Boxing Day Premier League
+### A. Pekan 17 BRI Super League + Boxing Day Premier League (Live Open Grups)
 > **Grup Tebak Skor Pekan 17 & Boxing Day Udah Buka di Gibol!**
 > Kunci skor **Trio Hari Ini** + pasang bintang **Jagoan x2** kamu dalam 15 detik sebelum kickoff sore/malam ini (pilihan semua orang terkunci anti-contek sampai peluit mulai):
-> https://www.gibol.co/?utm_source=whatsapp&utm_medium=grup_seed&utm_campaign=gibol_v4_boxing_day
+> - Gabung Grup BRI Super League Pekan 17: https://www.gibol.co/g/Pekan17?utm_source=whatsapp&utm_medium=grup_seed&utm_campaign=gibol_v4_pekan17
+> - Gabung Grup Boxing Day Liga Inggris: https://www.gibol.co/g/NobarEPL?utm_source=whatsapp&utm_medium=grup_seed&utm_campaign=gibol_v4_boxing_day
+> - Langsung ke Arena Harian: https://www.gibol.co/?utm_source=whatsapp&utm_medium=grup_seed&utm_campaign=gibol_v4_arena
 
 ### B. Adu Gengsi 12 Klub Suporter (1 Ketuk)
 > **Suporter siapa paling tajam akurasi skornya pekan ini?**
