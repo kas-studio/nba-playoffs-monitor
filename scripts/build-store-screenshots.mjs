@@ -830,8 +830,9 @@ function renderScoresBody(c, s) {
 }
 
 function buildPosterFrame({ width, height, copy, bodyNode }) {
-  const s = width / 1080;
+  const s = Math.min(width / 1080, height / 1920);
   const isTall = height / width > 2.0;
+  const isTablet = height / width < 1.5;
 
   return h(
     'div',
@@ -842,7 +843,7 @@ function buildPosterFrame({ width, height, copy, bodyNode }) {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        padding: `${(isTall ? 110 : 72) * s}px ${64 * s}px ${(isTall ? 96 : 64) * s}px`,
+        padding: `${(isTall ? 110 : isTablet ? 86 : 72) * s}px ${(isTablet ? 112 : 64) * s}px ${(isTall ? 96 : isTablet ? 76 : 64) * s}px`,
         backgroundColor: '#07090E',
         backgroundImage:
           'radial-gradient(circle at 15% 8%, rgba(255,82,56,0.26) 0%, rgba(7,9,14,0) 48%), radial-gradient(circle at 88% 12%, rgba(56,189,248,0.20) 0%, rgba(7,9,14,0) 45%)',
@@ -911,6 +912,8 @@ function buildPosterFrame({ width, height, copy, bodyNode }) {
         style: {
           display: 'flex',
           flexDirection: 'column',
+          width: isTablet ? `${Math.round(1040 * s)}px` : '100%',
+          alignSelf: 'center',
           padding: `${34 * s}px`,
           borderRadius: 34 * s,
           background: '#101520',
@@ -1098,6 +1101,7 @@ async function renderPng(element, width, height, outPath) {
 
 const TARGETS = [
   { store: 'apple', width: 1290, height: 2796 },
+  { store: 'apple-ipad', width: 2048, height: 2732 },
   { store: 'google', width: 1080, height: 1920 },
 ];
 
@@ -1112,7 +1116,7 @@ const SLOTS = [
 async function main() {
   let written = 0;
   for (const target of TARGETS) {
-    const s = target.width / 1080;
+    const s = Math.min(target.width / 1080, target.height / 1920);
     for (const lang of ['id', 'en']) {
       for (const slot of SLOTS) {
         const copy = COPY[lang][slot.key];
