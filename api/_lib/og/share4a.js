@@ -136,10 +136,10 @@ function moment(type, p) {
   }
 }
 
-/** Architectural KAS Arena v2 crest + gibol. wordmark + KAS STUDIO badge. */
+/** Gibol v4.0 Athletic Ribbon vector logogram + gibol. wordmark (standalone Gibol brand upfront). */
 function logoBlock(isOg) {
-  const box = isOg ? 48 : 62;
-  const wordSize = isOg ? 34 : 44;
+  const box = isOg ? 50 : 64;
+  const wordSize = isOg ? 36 : 46;
   return h(
     'div',
     {
@@ -150,24 +150,36 @@ function logoBlock(isOg) {
       },
     },
     h(
-      'div',
+      'svg',
       {
-        style: {
-          width: box,
-          height: box,
-          borderRadius: isOg ? 12 : 16,
-          background: SURFACE,
-          border: `2px solid ${SCARLET}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontFamily: 'Space Grotesk',
-          fontWeight: 700,
-          fontSize: isOg ? 26 : 34,
-          color: PAPER,
-        },
+        width: box,
+        height: box,
+        viewBox: '0 0 128 128',
+        style: { flexShrink: 0 },
       },
-      'G'
+      h('rect', { width: '128', height: '128', rx: '30', fill: '#0E1422' }),
+      h('rect', {
+        x: '2',
+        y: '2',
+        width: '124',
+        height: '124',
+        rx: '28',
+        fill: 'none',
+        stroke: 'rgba(255,255,255,0.16)',
+        strokeWidth: '2.5',
+      }),
+      h('path', {
+        d: 'M81 25 L73.5 41 H50 C40.8 41 35 47.2 35 56.8 V71.2 C35 80.8 40.8 87 50 87 H67 L59.5 103 H48.5 C30.2 103 19 90.4 19 71.5 V56.5 C19 37.6 30.2 25 48.5 25 H81 Z',
+        fill: PAPER,
+      }),
+      h('path', {
+        d: 'M60.5 57 H108 V76.5 C108 92.4 97 103 80.5 103 H67.5 L75 87 H80 C87.4 87 92 82.6 92 75.2 V72 H53.5 L60.5 57 Z',
+        fill: SCARLET_SOFT,
+      }),
+      h('path', {
+        d: 'M96 20 L99.8 29.2 L109 33 L99.8 36.8 L96 46 L92.2 36.8 L83 33 L92.2 29.2 Z',
+        fill: '#FACC15',
+      })
     ),
     h(
       'div',
@@ -187,7 +199,7 @@ function logoBlock(isOg) {
             fontWeight: 700,
             fontSize: wordSize,
             lineHeight: 1,
-            letterSpacing: -1.2,
+            letterSpacing: -1.4,
             color: PAPER,
           },
         },
@@ -201,13 +213,13 @@ function logoBlock(isOg) {
             display: 'flex',
             fontFamily: 'JetBrains Mono',
             fontWeight: 700,
-            fontSize: isOg ? 11 : 14,
-            letterSpacing: 2.2,
+            fontSize: isOg ? 11 : 13.5,
+            letterSpacing: 1.8,
             color: MUTED,
-            marginTop: 4,
+            marginTop: 5,
           },
         },
-        'KAS STUDIO'
+        'GIBOL.CO · ARENA PREDIKSI'
       )
     )
   );

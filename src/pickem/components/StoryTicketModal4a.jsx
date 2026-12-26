@@ -91,23 +91,39 @@ function drawTicketCanvas(canvas, {
   ctx.fill();
   ctx.restore();
 
-  // 3. Brand Header Lockup
-  // Squircle mark
-  roundRect(ctx, cardX + 48, cardY + 46, 62, 62, 16);
-  ctx.fillStyle = '#07090E';
+  // 3. Brand Header Lockup (Gibol v4.0 Athletic Ribbon Logogram)
+  const markX = cardX + 48;
+  const markY = cardY + 46;
+  const markSize = 62;
+  roundRect(ctx, markX, markY, markSize, markSize, 16);
+  ctx.fillStyle = '#090D16';
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
   ctx.stroke();
 
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 34px "Space Grotesk", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('G', cardX + 79, cardY + 89);
-  ctx.beginPath();
-  ctx.arc(cardX + 96, cardY + 62, 5.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#FF5238';
-  ctx.fill();
+  if (typeof Path2D !== 'undefined') {
+    ctx.save();
+    ctx.translate(markX, markY);
+    ctx.scale(markSize / 128, markSize / 128);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill(
+      new Path2D(
+        'M81 25 L73.5 41 H50 C40.8 41 35 47.2 35 56.8 V71.2 C35 80.8 40.8 87 50 87 H67 L59.5 103 H48.5 C30.2 103 19 90.4 19 71.5 V56.5 C19 37.6 30.2 25 48.5 25 H81 Z'
+      )
+    );
+    ctx.fillStyle = '#FF5238';
+    ctx.fill(
+      new Path2D(
+        'M60.5 57 H108 V76.5 C108 92.4 97 103 80.5 103 H67.5 L75 87 H80 C87.4 87 92 82.6 92 75.2 V72 H53.5 L60.5 57 Z'
+      )
+    );
+    ctx.fillStyle = '#FACC15';
+    ctx.fill(
+      new Path2D('M96 20 L99.8 29.2 L109 33 L99.8 36.8 L96 46 L92.2 36.8 L83 33 L92.2 29.2 Z')
+    );
+    ctx.restore();
+  }
 
   ctx.textAlign = 'left';
   ctx.fillStyle = '#F8FAFC';
@@ -116,7 +132,7 @@ function drawTicketCanvas(canvas, {
 
   ctx.fillStyle = '#94A3B8';
   ctx.font = '600 18px "JetBrains Mono", monospace';
-  ctx.fillText('KAS STUDIO · ARENA PREDIKSI', cardX + 126, cardY + 104);
+  ctx.fillText('ARENA PREDIKSI OLAHRAGA', cardX + 126, cardY + 104);
 
   // Competition pill top-right
   const compUpper = String(competitionLabel || '').toUpperCase().slice(0, 26);

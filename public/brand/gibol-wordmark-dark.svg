@@ -1,8 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 220" role="img" aria-label="gibol wordmark">
-  <rect width="880" height="220" fill="#0F0E0C"></rect>
-  <text x="60" y="180" font-family="Inter Tight, system-ui, sans-serif" font-weight="900" font-size="180" letter-spacing="-10" fill="#F5F1EA">gibol</text>
-  <rect x="200" y="62" width="48" height="42" fill="#0F0E0C"></rect>
-  <circle cx="224" cy="86" r="22" fill="none" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.5"></circle>
-  <circle cx="224" cy="86" r="14" fill="#F59E0B"></circle>
-  <rect x="650" y="170" width="14" height="3" fill="#0F0E0C"></rect>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 160" role="img" aria-label="gibol wordmark">
+  <rect width="620" height="160" fill="#07090E"/>
+  <g transform="translate(24, 16)">
+    <rect width="128" height="128" rx="30" fill="#0E1422"/>
+    <rect x="2" y="2" width="124" height="124" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2.5"/>
+    <path d="M81 25 L73.5 41 H50 C40.8 41 35 47.2 35 56.8 V71.2 C35 80.8 40.8 87 50 87 H67 L59.5 103 H48.5 C30.2 103 19 90.4 19 71.5 V56.5 C19 37.6 30.2 25 48.5 25 H81 Z" fill="#F8FAFC"/>
+    <path d="M60.5 57 H108 V76.5 C108 92.4 97 103 80.5 103 H67.5 L75 87 H80 C87.4 87 92 82.6 92 75.2 V72 H53.5 L60.5 57 Z" fill="#FF5238"/>
+    <path d="M96 20 L99.8 29.2 L109 33 L99.8 36.8 L96 46 L92.2 36.8 L83 33 L92.2 29.2 Z" fill="#FACC15"/>
+  </g>
+  <text x="180" y="118" font-family="Space Grotesk, system-ui, sans-serif" font-weight="800" font-size="112" letter-spacing="-5" fill="#F8FAFC">gibol<tspan fill="#FF5238">.</tspan></text>
 </svg>

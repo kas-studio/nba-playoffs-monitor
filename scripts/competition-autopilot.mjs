@@ -226,8 +226,8 @@ async function runAutopilot() {
   for (const c of eligible) {
     const extraFlags = DRY_RUN ? ['--dry-run'] : [];
     try {
-      if (c.feed.provider === 'espn' && c.sport === 'bola') {
-        console.log(`\n[autopilot] → Syncing football competition ${c.key} (${c.feed.code})...`);
+      if ((c.feed.provider === 'espn' || c.feed.provider === 'ileague') && c.sport === 'bola') {
+        console.log(`\n[autopilot] → Syncing football competition ${c.key} (${c.feed.provider}:${c.feed.code})...`);
         execFileSync('node', [join(ROOT, 'scripts/backfill-fixtures-football.mjs'), '--competition', c.key, ...extraFlags], {
           cwd: ROOT,
           stdio: 'inherit',

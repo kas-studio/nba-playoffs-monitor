@@ -442,13 +442,13 @@ const ROWS = [
     window: { opensAt: '2026-10-15T00:00:00Z', closesAt: '2027-06-15T00:00:00Z' },
     lock: { policy: 'kickoff', offsetMin: 0 },
     feed: {
-      provider: 'manual', code: 'idn.1', mode: 'rolling', status: 'live',
+      provider: 'ileague', code: 'BRI_SUPER_LEAGUE_2026-27', mode: 'rolling', status: 'live',
       seedMode: 'create',
       tricodeOverrides: { BHA: 'BHY', PER: 'PJP', BALI: 'BLU', PSBS: 'BIA', PSIM: 'PSI', SPFC: 'SPD' },
       clubs: {
         'Arema FC': 'ARC', 'Bali United': 'BLU', 'Bhayangkara Lampung FC': 'BHY',
         'Borneo FC': 'BOR', 'Dewa United': 'DEW', 'Garudayaksa FC': 'GYK',
-        'Isen Mulang Kalteng': 'IKF', 'Java United FC': 'JAV', 'Madura United FC': 'MDR',
+        'Isenmulang Kalteng FC': 'IKF', 'Java United FC': 'JAV', 'Madura United FC': 'MDR',
         'PSIM Yogyakarta': 'PSI', 'PSM Makassar': 'PSM', 'PSS Sleman': 'SLM',
         'Persebaya Surabaya': 'PSS', 'Persib Bandung': 'PSB', 'Persija Jakarta': 'PSJ',
         'Persijap Jepara': 'PJP', 'Persik Kediri': 'KED', 'Persita Tangerang': 'PST',

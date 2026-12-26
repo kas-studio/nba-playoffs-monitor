@@ -20,6 +20,7 @@ import { getSupabaseAdmin } from '../supabaseAdmin.js';
 import { isAdminRequest } from '../adminToken.js';
 import { COMPETITIONS } from '../../../src/pickem/competitions.js';
 import { scoreMicroCallsForFixture } from './v4-engagement.js';
+import { fetchIleagueFixturesWindow } from './ileague-superleague.js';
 
 const SETTLE_COOLDOWN_MS = 3 * 60 * 1000;
 const SEED_COOLDOWN_MS = 30 * 60 * 1000;
@@ -43,17 +44,50 @@ function yyyymmdd(ms) {
   return `${y}${m}${day}`;
 }
 
-function buildEspnScoreboardUrl(comp, fromMs, toMs) {
+function buildEspnScoreboardUrls(comp, fromMs, toMs) {
   const feed = comp?.feed;
-  if (!feed || feed.provider !== 'espn' || !feed.code) return null;
-  const dates = `${yyyymmdd(fromMs)}-${yyyymmdd(toMs)}`;
+  if (!feed || feed.provider !== 'espn' || !feed.code) return [];
   if (comp.sportKey === 'basket' || comp.sport === 'nba') {
-    return `https://site.api.espn.com/apis/site/v2/sports/basketball/${feed.code}/scoreboard?dates=${dates}&limit=300`;
+    const dates = `${yyyymmdd(fromMs)}-${yyyymmdd(toMs)}`;
+    return [`https://site.api.espn.com/apis/site/v2/sports/basketball/${feed.code}/scoreboard?dates=${dates}&limit=300`];
   }
   if (comp.sportKey === 'bola' || comp.sport === 'football' || comp.sport === 'fifa_wc') {
-    return `https://site.api.espn.com/apis/site/v2/sports/soccer/${feed.code}/scoreboard?dates=${dates}&limit=300`;
+    // ESPN soccer rejects YYYYMMDD-YYYYMMDD ranges with HTTP 400; query single dates in parallel.
+    const urls = [];
+    const cur = new Date(fromMs);
+    cur.setUTCHours(0, 0, 0, 0);
+    const endMs = Math.max(cur.getTime(), toMs);
+    while (cur.getTime() <= endMs && urls.length < 18) {
+      urls.push(`https://site.api.espn.com/apis/site/v2/sports/soccer/${feed.code}/scoreboard?dates=${yyyymmdd(cur.getTime())}&limit=300`);
+      cur.setUTCDate(cur.getUTCDate() + 1);
+    }
+    return urls;
   }
-  return null;
+  return [];
+}
+
+async function fetchEspnEventsInWindow(comp, fromMs, toMs) {
+  const urls = buildEspnScoreboardUrls(comp, fromMs, toMs);
+  if (urls.length === 0) return [];
+  const pages = await Promise.all(
+    urls.map(async (url) => {
+      try {
+        const resp = await fetch(url, { headers: { accept: 'application/json' } });
+        if (!resp.ok) return [];
+        const payload = await resp.json();
+        return Array.isArray(payload?.events) ? payload.events : [];
+      } catch {
+        return [];
+      }
+    })
+  );
+  const byId = new Map();
+  for (const list of pages) {
+    for (const ev of list) {
+      if (ev?.id) byId.set(ev.id, ev);
+    }
+  }
+  return [...byId.values()];
 }
 
 function deterministicUuid(namespace, key) {
@@ -169,13 +203,7 @@ async function autoSeedRollingFixtures(admin, leagueKey, comp, { force = false }
 
   if (!force && (count ?? 0) >= 10) return 0;
 
-  const url = buildEspnScoreboardUrl(comp, nowMs - 12 * 3_600_000, nowMs + 14 * 86_400_000);
-  if (!url) return 0;
-
-  const resp = await fetch(url, { headers: { accept: 'application/json' } });
-  if (!resp.ok) return 0;
-  const payload = await resp.json();
-  const events = Array.isArray(payload?.events) ? payload.events : [];
+  const events = await fetchEspnEventsInWindow(comp, nowMs - 12 * 3_600_000, nowMs + 14 * 86_400_000);
   if (events.length === 0) return 0;
 
   const { data: teamRows } = await admin.from('teams').select('tricode');
@@ -281,10 +309,113 @@ async function autoSeedRollingFixtures(admin, leagueKey, comp, { force = false }
   return error ? 0 : deduped.length;
 }
 
+async function syncIleagueFixturesForLeague(admin, leagueKey, comp) {
+  const { data: dbFixtures, error: qErr } = await admin
+    .from('fixtures')
+    .select('id, stage, matchday, home_team, away_team, kickoff_at, lock_at, status, home_score, away_score, finalized_at')
+    .eq('league', leagueKey)
+    .order('kickoff_at', { ascending: true })
+    .limit(400);
+  if (qErr) return { league: leagueKey, error: qErr.message };
+
+  const { pekans, records } = await fetchIleagueFixturesWindow({
+    competitionCode: comp.feed?.code || 'BRI_SUPER_LEAGUE_2026-27',
+    dbFixtures: dbFixtures || [],
+    maxRound: comp.rounds?.count || 34,
+  });
+
+  const valid = records.filter((r) => !r.skip);
+  const byPair = new Map((dbFixtures || []).map((f) => [`${f.home_team}:${f.away_team}`, f]));
+
+  let updatedLive = 0;
+  let finalized = 0;
+  let seeded = 0;
+  const newlyFinalRows = [];
+  const upserts = [];
+
+  for (const rec of valid) {
+    const existing = byPair.get(`${rec.home_team}:${rec.away_team}`);
+    if (existing) {
+      if (existing.status === 'final' && rec.status === 'final' && existing.home_score === rec.home_score && existing.away_score === rec.away_score) {
+        continue;
+      }
+      const koChanged = rec._hasExactTime && new Date(existing.kickoff_at).getTime() !== new Date(rec.kickoff_at).getTime();
+      if (!koChanged && existing.status === rec.status && existing.home_score === rec.home_score && existing.away_score === rec.away_score) {
+        continue;
+      }
+      const row = {
+        id: existing.id,
+        league: leagueKey,
+        season: comp.season,
+        stage: existing.stage || 'regular',
+        matchday: existing.matchday || rec.matchday,
+        home_team: existing.home_team,
+        away_team: existing.away_team,
+        kickoff_at: koChanged ? rec.kickoff_at : existing.kickoff_at,
+        lock_at: koChanged ? rec.kickoff_at : existing.lock_at,
+        status: rec.status,
+        home_score: rec.home_score,
+        away_score: rec.away_score,
+        outcome: rec.outcome,
+        finalized_at: rec.status === 'final' ? (existing.finalized_at || new Date().toISOString()) : null,
+        updated_at: new Date().toISOString(),
+      };
+      upserts.push(row);
+      if (rec.status === 'live') updatedLive += 1;
+      if (rec.status === 'final' && existing.status !== 'final') {
+        finalized += 1;
+        newlyFinalRows.push(row);
+      }
+    } else {
+      seeded += 1;
+      const row = {
+        id: deterministicUuid('gibol-football-fixture', `${leagueKey}:regular:${rec.home_team}:${rec.away_team}`),
+        league: leagueKey,
+        season: comp.season,
+        stage: 'regular',
+        matchday: rec.matchday,
+        home_team: rec.home_team,
+        away_team: rec.away_team,
+        kickoff_at: rec.kickoff_at,
+        lock_at: rec.kickoff_at,
+        status: rec.status,
+        home_score: rec.home_score,
+        away_score: rec.away_score,
+        outcome: rec.outcome,
+        finalized_at: rec.status === 'final' ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString(),
+      };
+      upserts.push(row);
+      if (rec.status === 'final') newlyFinalRows.push(row);
+    }
+  }
+
+  if (upserts.length > 0) {
+    const { error: upErr } = await admin.from('fixtures').upsert(upserts, { onConflict: 'id' });
+    if (upErr) return { league: leagueKey, error: upErr.message };
+  }
+
+  for (const fin of newlyFinalRows) {
+    await admin.rpc('pickem_score_fixture', { p_fixture_id: fin.id }).catch(() => {});
+    await scoreMicroCallsForFixture(admin, fin).catch(() => {});
+  }
+
+  return {
+    league: leagueKey,
+    provider: 'ileague',
+    pekans,
+    checked: valid.length,
+    updatedLive,
+    finalized,
+    seeded,
+  };
+}
+
 export async function syncLiveFixturesForLeague(admin, leagueKey, { force = false } = {}) {
   const comp = COMPETITIONS[leagueKey];
-  if (!comp || comp.feed?.provider !== 'espn') {
-    return { league: leagueKey, skipped: 'non_espn_or_unknown' };
+  const provider = comp?.feed?.provider;
+  if (!comp || (provider !== 'espn' && provider !== 'ileague')) {
+    return { league: leagueKey, skipped: 'unsupported_provider_or_unknown' };
   }
 
   const nowMs = Date.now();
@@ -293,6 +424,14 @@ export async function syncLiveFixturesForLeague(admin, leagueKey, { force = fals
     return { league: leagueKey, skipped: 'cooldown' };
   }
   lastSettleByLeague.set(leagueKey, nowMs);
+
+  if (provider === 'ileague') {
+    try {
+      return await syncIleagueFixturesForLeague(admin, leagueKey, comp);
+    } catch (e) {
+      return { league: leagueKey, error: String(e?.message || e) };
+    }
+  }
 
   let seeded = 0;
   try {
@@ -320,12 +459,7 @@ export async function syncLiveFixturesForLeague(admin, leagueKey, { force = fals
   const espnParsed = [];
 
   for (const [winFrom, winTo] of dateWindows) {
-    const url = buildEspnScoreboardUrl(comp, winFrom, winTo);
-    if (!url) continue;
-    const resp = await fetch(url, { headers: { accept: 'application/json' } });
-    if (!resp.ok) continue;
-    const payload = await resp.json();
-    const events = Array.isArray(payload?.events) ? payload.events : [];
+    const events = await fetchEspnEventsInWindow(comp, winFrom, winTo);
 
     for (const ev of events) {
       const c0 = ev?.competitions?.[0];

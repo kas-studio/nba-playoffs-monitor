@@ -54,6 +54,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { syncTopologyFromFixtures } from '../api/_lib/pickem/espn-bracket-sync.js';
+import { fetchIleagueFixturesWindow } from '../api/_lib/pickem/ileague-superleague.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..');
@@ -95,18 +96,23 @@ const REGISTRY = require('../src/pickem/competitions.json');
 
 function compFromRegistry(key) {
   const r = REGISTRY.competitions[key];
-  if (!r || r.feed?.provider !== 'espn' || r.sport !== 'bola') return null;
+  const provider = r?.feed?.provider;
+  if (!r || (provider !== 'espn' && provider !== 'ileague') || r.sport !== 'bola') return null;
   return {
     league: r.key,
+    provider,
+    feedCode: r.feed.code,
     season: r.season,
     tier: r.tier || 'archive',
     shape: r.structure === 'league' ? 'league' : 'tournament',
     windowOpensAt: r.window?.opensAt || null,
     windowClosesAt: r.window?.closesAt || null,
     roundsCount: r.rounds?.count || null,
-    espn: r.feed.mode === 'rolling'
-      ? { code: r.feed.code, rolling: true }
-      : { code: r.feed.code, from: r.feed.from, to: r.feed.to },
+    espn: provider === 'espn'
+      ? (r.feed.mode === 'rolling'
+          ? { code: r.feed.code, rolling: true }
+          : { code: r.feed.code, from: r.feed.from, to: r.feed.to })
+      : null,
     espnRounds: r.feed.roundMap || {},
     tricodeOverrides: r.feed.tricodeOverrides || {},
     nations: r.feed.nations || null,
@@ -497,9 +503,18 @@ async function main() {
     : byPairDate.get(`${m.home_team}:${m.away_team}:${m.kickoff_at.slice(0, 10)}`);
 
   // 2. Fetch + map source events.
-  const source = argValue('--source') || 'espn';
+  const source = argValue('--source') || comp.provider || 'espn';
   let mapped = [];
-  if (source === 'espn') {
+  if (source === 'ileague') {
+    const { pekans, records } = await fetchIleagueFixturesWindow({
+      competitionCode: comp.feedCode || 'BRI_SUPER_LEAGUE_2026-27',
+      dbFixtures,
+      maxRound: comp.roundsCount || 34,
+    });
+    console.log(`[football] ileague (${comp.feedCode}) pekans=[${pekans.join(',')}]: ${records.length} rows`);
+    summary.sourceEvents = records.length;
+    mapped = records;
+  } else if (source === 'espn') {
     const events = await fetchEspnEvents(comp.espn, dbFixtures);
     console.log(`[football] espn: ${events.length} events`);
     summary.sourceEvents = events.length;
@@ -643,7 +658,7 @@ async function main() {
       // picks would have stayed open 2.5 h into the match. League rows
       // match by pair so date moves drift too; tournament rows match by
       // pair + UTC date, so there a date move lands as a new row.
-      const kickoffChanged = new Date(existing.kickoff_at).getTime() !== new Date(m.kickoff_at).getTime();
+      const kickoffChanged = m._hasExactTime !== false && new Date(existing.kickoff_at).getTime() !== new Date(m.kickoff_at).getTime();
       const lockOffsetMs = new Date(existing.lock_at).getTime() - new Date(existing.kickoff_at).getTime();
       if (kickoffChanged) {
         driftedN++;

@@ -998,8 +998,8 @@
         "offsetMin": 0
       },
       "feed": {
-        "provider": "manual",
-        "code": "idn.1",
+        "provider": "ileague",
+        "code": "BRI_SUPER_LEAGUE_2026-27",
         "mode": "rolling",
         "status": "live",
         "seedMode": "create",
@@ -1018,7 +1018,7 @@
           "Borneo FC": "BOR",
           "Dewa United": "DEW",
           "Garudayaksa FC": "GYK",
-          "Isen Mulang Kalteng": "IKF",
+          "Isenmulang Kalteng FC": "IKF",
           "Java United FC": "JAV",
           "Madura United FC": "MDR",
           "PSIM Yogyakarta": "PSI",

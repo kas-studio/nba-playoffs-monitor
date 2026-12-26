@@ -1,11 +1,13 @@
 /**
- * Gibol — Official Vector Brand Mark, Wordmark & Subtle Bottom Footer Signature (v3.1.0).
+ * Gibol — Official Athletic Ribbon Vector Logogram, Wordmark & Subtle Bottom Footer Signature (v4.0).
  *
  * Brand hierarchy rule:
  *   - Header, masthead, and hero lead 100% with the standalone Gibol brand (`gibol.`).
  *   - `TinyKasStudioMark` is reserved strictly for the subtle bottom-of-page studio signature
  *     (matching Survei Bontot, Deep Bench, Pung Mahjong, and Tanggal Tua).
  */
+
+import { useId } from 'react';
 
 export const TAGLINE = 'Tebak Skor · Bagan Playoff · Grup WA.';
 export const TAGLINE_EN = 'Match Picks · Playoff Brackets · Friend Pools.';
@@ -37,43 +39,77 @@ export function TinyKasStudioMark({ height = 10, fill = 'currentColor', style })
   );
 }
 
-/** Standalone geometric SVG crest mark (byte-faithful to official Gibol brand mark). */
+/**
+ * Standalone Gibol Athletic Ribbon Vector Logogram:
+ * Interlocking White Stadium Bowl + Floodlight Scarlet Playoff Bracket Arm + Gold Floodlight Star.
+ */
 export function GibolMark({ size = 28, style }) {
+  const rawId = useId();
+  const uid = String(rawId || 'g4').replace(/[^a-zA-Z0-9_-]/g, '');
+  const bgId = `g4Bg_${uid}`;
+  const warmId = `g4Warm_${uid}`;
+  const coolId = `g4Cool_${uid}`;
+  const scarletId = `g4Sc_${uid}`;
+  const whiteId = `g4Wh_${uid}`;
+
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 128 128"
       fill="none"
       role="img"
       aria-label="Gibol"
       style={{ display: 'block', flexShrink: 0, ...style }}
     >
-      <rect width="32" height="32" rx="8.5" fill="#0F1419" />
+      <defs>
+        <linearGradient id={bgId} x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#111827" />
+          <stop offset="100%" stopColor="#06080E" />
+        </linearGradient>
+        <radialGradient id={warmId} cx="82%" cy="18%" r="58%">
+          <stop offset="0%" stopColor="#FF5238" stopOpacity="0.34" />
+          <stop offset="100%" stopColor="#FF5238" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={coolId} cx="16%" cy="88%" r="52%">
+          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={scarletId} x1="56" y1="54" x2="108" y2="100" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FF6E52" />
+          <stop offset="100%" stopColor="#E5391E" />
+        </linearGradient>
+        <linearGradient id={whiteId} x1="20" y1="24" x2="86" y2="104" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#E2E8F0" />
+        </linearGradient>
+      </defs>
+      <rect width="128" height="128" rx="30" fill={`url(#${bgId})`} />
+      <rect width="128" height="128" rx="30" fill={`url(#${warmId})`} />
+      <rect width="128" height="128" rx="30" fill={`url(#${coolId})`} />
       <rect
-        x="0.75"
-        y="0.75"
-        width="30.5"
-        height="30.5"
-        rx="7.75"
+        x="2"
+        y="2"
+        width="124"
+        height="124"
+        rx="28"
         stroke="#FFFFFF"
         strokeOpacity="0.15"
-        strokeWidth="1.2"
+        strokeWidth="2.5"
+      />
+      <circle cx="64" cy="64" r="47" stroke="#FFFFFF" strokeOpacity="0.055" strokeWidth="2" />
+      <path
+        d="M81 25 L73.5 41 H50 C40.8 41 35 47.2 35 56.8 V71.2 C35 80.8 40.8 87 50 87 H67 L59.5 103 H48.5 C30.2 103 19 90.4 19 71.5 V56.5 C19 37.6 30.2 25 48.5 25 H81 Z"
+        fill={`url(#${whiteId})`}
       />
       <path
-        d="M16 5.5v21"
-        stroke="#FFFFFF"
-        strokeOpacity="0.07"
-        strokeWidth="1"
+        d="M60.5 57 H108 V76.5 C108 92.4 97 103 80.5 103 H67.5 L75 87 H80 C87.4 87 92 82.6 92 75.2 V72 H53.5 L60.5 57 Z"
+        fill={`url(#${scarletId})`}
       />
       <path
-        d="M21.4 10.6A7.6 7.6 0 1 0 23.6 16.2H17"
-        stroke="#FFFFFF"
-        strokeWidth="3.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M96 20 L99.8 29.2 L109 33 L99.8 36.8 L96 46 L92.2 36.8 L83 33 L92.2 29.2 Z"
+        fill="#FACC15"
       />
-      <circle cx="23.2" cy="10.2" r="2.65" fill="#FF5238" />
     </svg>
   );
 }

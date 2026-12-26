@@ -26,7 +26,8 @@ import { Resvg } from '@resvg/resvg-js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
 
-const MASTER_ICON_PATH = resolve(ROOT, 'public', 'icons', 'icon-512.png');
+const MASTER_MARK_SVG = readFileSync(resolve(ROOT, 'public', 'brand', 'gibol-mark.svg'), 'utf8');
+const MASTER_BADGE_SVG = readFileSync(resolve(ROOT, 'public', 'brand', 'gibol-favicon.svg'), 'utf8');
 const IOS_APP_ICON_PATH = resolve(
   ROOT,
   'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'
@@ -136,7 +137,7 @@ export function encodeOpaqueRgbPng(width, height, rgbaPixels) {
   return out;
 }
 
-const iconDataUri = `data:image/png;base64,${readFileSync(MASTER_ICON_PATH).toString('base64')}`;
+const badgeDataUri = `data:image/svg+xml;base64,${Buffer.from(MASTER_BADGE_SVG, 'utf8').toString('base64')}`;
 
 function renderOpaqueSvgToPng(svgMarkup, width, backgroundHex) {
   const resvg = new Resvg(svgMarkup, {
@@ -148,18 +149,29 @@ function renderOpaqueSvgToPng(svgMarkup, width, backgroundHex) {
 }
 
 function buildSquareLauncherPng(size) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">
-    <rect width="1024" height="1024" fill="${ICON_BG_HEX}" />
-    <image href="${iconDataUri}" x="0" y="0" width="1024" height="1024" preserveAspectRatio="xMidYMid meet" />
-  </svg>`;
-  return renderOpaqueSvgToPng(svg, size, ICON_BG_HEX);
+  return renderOpaqueSvgToPng(MASTER_MARK_SVG, size, ICON_BG_HEX);
 }
 
 function buildAdaptiveForegroundPng(size) {
-  // Keep official icon comfortably inside Android's 66dp / 108dp (~61.1%) unclipped safe zone.
+  // Keep Athletic Ribbon monogram comfortably inside Android's 66dp / 108dp (~61.1%) unclipped safe zone.
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1080 1080">
-    <rect width="1080" height="1080" fill="${ICON_BG_HEX}" />
-    <image href="${iconDataUri}" x="230" y="230" width="620" height="620" preserveAspectRatio="xMidYMid meet" />
+    <defs>
+      <linearGradient id="afBg" x1="0" y1="0" x2="1080" y2="1080" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#111827"/>
+        <stop offset="100%" stop-color="#06080E"/>
+      </linearGradient>
+      <radialGradient id="afGlow" cx="76%" cy="24%" r="55%">
+        <stop offset="0%" stop-color="#FF5238" stop-opacity="0.32"/>
+        <stop offset="100%" stop-color="#FF5238" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1080" height="1080" fill="url(#afBg)" />
+    <rect width="1080" height="1080" fill="url(#afGlow)" />
+    <g transform="translate(226, 226) scale(4.90625)">
+      <path d="M81 25 L73.5 41 H50 C40.8 41 35 47.2 35 56.8 V71.2 C35 80.8 40.8 87 50 87 H67 L59.5 103 H48.5 C30.2 103 19 90.4 19 71.5 V56.5 C19 37.6 30.2 25 48.5 25 H81 Z" fill="#F8FAFC"/>
+      <path d="M60.5 57 H108 V76.5 C108 92.4 97 103 80.5 103 H67.5 L75 87 H80 C87.4 87 92 82.6 92 75.2 V72 H53.5 L60.5 57 Z" fill="#FF5238"/>
+      <path d="M96 20 L99.8 29.2 L109 33 L99.8 36.8 L96 46 L92.2 36.8 L83 33 L92.2 29.2 Z" fill="#FACC15"/>
+    </g>
   </svg>`;
   return renderOpaqueSvgToPng(svg, size, ICON_BG_HEX);
 }
@@ -176,13 +188,13 @@ function buildFloodlightSplashPng(width, height) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
     <defs>
       <radialGradient id="g4Glow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#FF5238" stop-opacity="0.18" />
+        <stop offset="0%" stop-color="#FF5238" stop-opacity="0.22" />
         <stop offset="100%" stop-color="${SPLASH_BG_HEX}" stop-opacity="0" />
       </radialGradient>
     </defs>
     <rect width="${width}" height="${height}" fill="${SPLASH_BG_HEX}" />
     <circle cx="${Math.round(width / 2)}" cy="${Math.round(height / 2)}" r="${glowR}" fill="url(#g4Glow)" />
-    <image href="${iconDataUri}" x="${x}" y="${y}" width="${badgeSize}" height="${badgeSize}" preserveAspectRatio="xMidYMid meet" />
+    <image href="${badgeDataUri}" x="${x}" y="${y}" width="${badgeSize}" height="${badgeSize}" preserveAspectRatio="xMidYMid meet" />
   </svg>`;
   return renderOpaqueSvgToPng(svg, width, SPLASH_BG_HEX);
 }
